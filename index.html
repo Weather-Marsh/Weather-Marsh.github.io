@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Little Farm Weather</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#3d7fc4">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;font-family:Nunito,system-ui,sans-serif;color:#1d2433;-webkit-tap-highlight-color:transparent}
+canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none}
+button,input{font:700 15px Nunito,system-ui,sans-serif;color:inherit;border:0;border-radius:22px;min-height:44px}
+button,input,#why{background:#ffffffb8;backdrop-filter:blur(14px);box-shadow:0 2px 10px #0002}
+#pill,#tools,#week,#bar,#why,#call{position:fixed}
+#pill{top:calc(10px + env(safe-area-inset-top));left:10px;max-width:calc(100% - 128px);display:flex;align-items:center;gap:8px;padding:4px 16px;text-align:left}
+#temp{font-size:28px}#temp:empty{display:none}
+#desc{font-size:13px;line-height:1.2}
+#tools{top:calc(10px + env(safe-area-inset-top));right:10px;display:flex;gap:6px}
+#tools button{width:44px;font-size:20px}
+#week{top:calc(66px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:4px;overflow-x:auto}
+#week button{flex:1 0 44px;padding:4px;border-radius:16px;font-size:12px;white-space:pre-line;line-height:1.35}
+#week button[aria-pressed=true]{background:#fff}
+#bar{top:calc(140px + env(safe-area-inset-top));left:10px;width:220px;display:flex;gap:4px;opacity:.6}
+#bar:focus-within{opacity:1}
+#bar input{flex:1;min-width:0;padding:0 16px;min-height:40px}
+#bar button{width:40px;min-height:40px}
+#why{top:calc(188px + env(safe-area-inset-top));left:10px;right:10px;border-radius:14px;padding:8px 14px}
+#why:empty{display:none}
+#call{bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;gap:5px}
+#call button{width:44px;padding:0;font-size:22px}
+dialog{margin:auto auto 0;width:100%;max-width:480px;max-height:70%;box-sizing:border-box;border:0;border-radius:24px 24px 0 0;background:#fff;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+dialog::backdrop{background:#0005}
+dialog button{background:#eef1f6;box-shadow:none}
+.row{display:flex;gap:8px;margin-bottom:8px}.row button{flex:1}.row .small{flex:0 0 44px}
+#here{width:100%}
+#credit{position:fixed;right:8px;bottom:env(safe-area-inset-bottom);font-size:10px;color:#fff;text-shadow:0 1px 3px #000}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Farm showing the current weather"></canvas>
+<button id="pill"><span id="temp"></span><span id="desc">📍 Find me</span></button>
+<div id="tools"><button id="turn" aria-label="Rotate screen">⟳</button><button id="full" aria-label="Full screen">⛶</button></div>
+<div id="week" aria-label="This week"></div>
+<form id="bar"><input id="city" type="search" enterkeyhint="search" placeholder="Search a town" aria-label="Search a town"><button type="button" id="save" aria-label="Save this place">☆</button></form>
+<div id="why" role="status"></div>
+<div id="call" aria-label="Bring someone out"></div>
+<a id="credit" href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>
+<dialog id="sheet" aria-label="Places">
+<div id="saved"></div>
+<button type="button" id="here">📍 Use my location</button>
+</dialog>
+<script>
+const $=id=>document.getElementById(id),cv=$("c"),x=cv.getContext("2d");
+let W,H,G,sky="clear",day=true,t=0,say=null,place="",timer;
+function size(){W=innerWidth;H=innerHeight;G=H*.6;const d=Math.min(2,devicePixelRatio||1);cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);if(typeof layout==="function"&&ready)layout()}
+let ready=false;
+onresize=size;size();
+const R=Math.random;
+const folk=[];
+const words={cow:"Moo!",sheep:"Baaa.",pig:"Oink!",chicken:"Bok bok!",grandpa:"Fine day for a stroll.",grandma:"Did you eat yet?",kid:"Catch me!"};
+const drops=Array.from({length:110},()=>({x:R(),y:R(),s:.5+R()}));
+
+function oval(a,b,rx,ry,c){x.fillStyle=c;x.beginPath();x.ellipse(a,b,rx,ry,0,0,7);x.fill()}
+function box(a,b,w,h,c){x.fillStyle=c;x.fillRect(a,b,w,h)}
+function poly(c,...p){x.fillStyle=c;x.beginPath();x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.fill()}
+function line(c,w,...p){x.strokeStyle=c;x.lineWidth=w;x.lineCap=x.lineJoin="round";x.beginPath();x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.stroke()}
+function fade(y1,y2,a,b){const g=x.createLinearGradient(0,y1,0,y2);g.addColorStop(0,a);g.addColorStop(1,b);return g}
+function ball(a,b,rx,ry,lite,dark){const g=x.createRadialGradient(a-rx*.3,b-ry*.5,1,a,b,Math.max(rx,ry)*1.2);g.addColorStop(0,lite);g.addColorStop(1,dark);oval(a,b,rx,ry,g)}
+function puff(a,b,r,rgb,al){const g=x.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,`rgba(${rgb},${al})`);g.addColorStop(.6,`rgba(${rgb},${al*.7})`);g.addColorStop(1,`rgba(${rgb},0)`);oval(a,b,r,r,g)}
+
+function legs(c,w,s,h){[[-w,s],[w,-s],[-w+6,-s],[w-6,s]].forEach(([i,m],n)=>{line(c,n<2?4:5,i,-h,i+m*.5+1,-h/2,i+m,-1);oval(i+m+1,-1,3,2,"#2b221d")})}
+function tree(a,b,s){
+ const snow=sky==="snow";oval(a,b,30*s,6*s,"#0003");line("#5a3d27",9*s,a,b,a,b-40*s);
+ [[-18,-48,20],[18,-50,21],[0,-72,26],[0,-50,24]].forEach(([i,j,r])=>ball(a+i*s,b+j*s,r*s,r*s,snow?"#fff":"#7fa94f",snow?"#9fb4c4":"#2f5427"));
+}
+function house(){
+ const s=1.1,cold=sky==="snow";
+ x.save();x.translate(W/2,G+24);x.scale(s,s);
+ oval(10,2,120,12,"#0004");
+ box(32,-152,18,50,"#8a4f3d");box(29,-156,24,6,"#5d352a");
+ for(let i=0;i<6;i++){const a=(t/3+i*20)%120;puff(42+a/3,-162-a/2,8+a/6,"225,225,230",.5*(1-a/120))}
+ box(-74,-90,112,90,fade(-90,0,"#eee3cb","#cdbb97"));box(38,-90,40,90,"#a8967a");
+ for(let y=-80;y<0;y+=9)line("#0000001c",1,-74,y,78,y);
+ poly(cold?"#f4f8fb":"#8f3f34",-86,-86,-18,-152,44,-86);poly(cold?"#cbd8e2":"#672c27",-18,-152,38,-148,88,-88,44,-86);
+ if(!cold)for(let i=1;i<7;i++){const y=-152+i*10,h=i*10*1.02;line("#0003",1,-18-h,y,-18+h*.94,y)}
+ line("#f7efdc",4,-84,-86,-18,-150,43,-86);
+ box(-32,-52,30,52,"#f7efdc");box(-29,-49,24,49,fade(-49,0,"#7a5236","#4e321f"));oval(-10,-24,2.5,2.5,"#e8c25a");box(-38,-3,42,5,"#8d8478");
+ for(const a of[-66,6,48]){box(a-3,-66,28,32,"#f7efdc");box(a,-63,22,26,day?fade(-63,-37,"#c4e2ee","#4f7488"):fade(-63,-37,"#ffe9a0","#e89a35"));line("#f7efdc",2,a+11,-63,a+11,-37);line("#f7efdc",2,a,-50,a+22,-50);box(a-4,-35,30,4,"#8a7458");
+  if(!day)puff(a+11,-50,34,"255,200,90",.3)}
+ x.restore();
+}
+function ridge(y,h,c,p){x.fillStyle=c;x.beginPath();x.moveTo(0,H);for(let a=0;a<=W+20;a+=20)x.lineTo(a,y-h*(Math.sin((a+cam*.3)/190+p)*.6+Math.sin((a+cam*.3)/77+p*3)*.25));x.lineTo(W,H);x.fill()}
+function scene(){
+ t++;
+ const dull=sky!=="clear"&&sky!=="partly",snow=sky==="snow",storm=sky==="storm";
+ const c=!day?["#070b1f","#2c3760"]:storm?["#3f4757","#8a919c"]:dull?["#7d8b9c","#cdd3d8"]:["#3d7fc4","#cfe6f4"];
+ box(0,0,W,H,fade(0,G,c[0],c[1]));
+ if(!day&&!dull)for(let i=0;i<90;i++)oval(i*97.3%W,i*53.7%(G*.75),i%7?.7:1.4,i%7?.7:1.4,`rgba(255,255,255,${.5+.4*Math.sin(t/30+i)})`);
+ if(!dull){const a=W*.8,b=H*.17;puff(a,b,day?130:80,day?"255,236,160":"200,215,255",day?.8:.35);ball(a,b,28,28,"#fffdf2",day?"#ffd866":"#cfd3dc");if(!day){oval(a-8,b+5,6,6,"#0000001a");oval(a+9,b-7,4,4,"#0000001a")}}
+ const n={clear:1,partly:4}[sky]||9,tone=storm?"80,86,100":!day?"100,110,140":dull?"222,226,232":"255,255,255";
+ for(let i=0;i<n;i++){const a=(i*(W+200)/n+t*.12*(1+i%3))%(W+260)-130,b=H*.1+i%3*38;[[0,0,42],[34,6,34],[-36,8,30],[10,-18,34],[62,12,22],[-60,14,20]].forEach(([j,k,r])=>puff(a+j,b+k,r*1.15,tone,.85))}
+ ridge(G-60,70,snow?"#b5c4d4":"#7d9aaa",1);ridge(G-22,45,snow?"#d3dfe9":"#678b60",4);ridge(G+4,22,snow?"#e6eef5":"#739c46",2);
+ box(0,G+18,W,H,fade(G,H,snow?"#e9f0f7":"#7ca845",snow?"#c3d2e0":"#3f6426"));
+ world();
+ if(!day){box(0,G-90,W,H,"#0a10344d");if(!snow)for(let i=0;i<14;i++)puff((i*131+Math.sin(t/60+i)*30)%W,G+Math.cos(t/45+i*2)*40,7,"255,240,120",.5+.5*Math.sin(t/20+i))}
+ if(sky==="rain"||storm||snow)for(const d of drops){d.y=(d.y+d.s*(snow?.0018:.018))%1;const a=d.x*W+(snow?Math.sin(t/35+d.s*9)*14:0),b=d.y*H;snow?puff(a,b,d.s*4,"255,255,255",1):line("rgba(190,215,240,.65)",d.s*1.3,a,b,a-4*d.s,b+18*d.s)}
+ if(sky==="fog")box(0,0,W,H,fade(0,H,"#dfe4e877","#dfe4e8cc"));
+ if(storm&&t%350<7){box(0,0,W,H,"#fff4");line("#fffbe0",3,W*.3,0,W*.27,H*.14,W*.31,H*.16,W*.26,H*.36)}
+ requestAnimationFrame(scene);
+}
+let u=1,D=300,WW=1500,cam=0,L={x:750,y:240,rx:330,ry:50},down=null;
+function layout(){u=Math.max(.6,Math.min(1.1,H/800+.25));D=(H-G-60)/u;WW=Math.max(1500,W/u);L={x:WW/2,y:D*.79,rx:330,ry:D*.14};cam=Math.min(cam,WW*u-W)}
+const rnd=(a,b)=>a+R()*(b-a);
+function choose(f){
+ const pet=!["grandpa","grandma","kid"].includes(f.k),shore=L.y-L.ry-6,r=R(),stay=!day||sky==="rain"||sky==="storm"||sky==="snow";
+ f.goal="rest";f.tx=rnd(120,WW-120);f.ty=rnd(85,shore);
+ if(r<(stay?.6:.2)){f.goal="in";f.tx=pet?WW-230:230;f.ty=66}
+ else if(r<.65){
+  if(pet){f.goal="graze";f.tx=rnd(WW*.45,WW-150)}
+  else if(f.k==="grandpa"){f.goal="fish";f.tx=L.x-rnd(120,240);f.ty=shore}
+  else if(f.k==="grandma"){f.goal="water";f.tx=rnd(360,430);f.ty=88}
+  else f.goal="play";
+ }else if(pet&&r<.8){f.goal="drink";f.tx=L.x+rnd(-150,250);f.ty=shore}
+}
+function move(f){
+ if(f.wait>0){if(--f.wait===0){f.inside=false;f.act="";choose(f)}return}
+ const dx=f.tx-f.x,dy=f.ty-f.y,d=Math.hypot(dx,dy),v=f.k==="kid"?1.6:f.k==="chicken"?1:.7;
+ if(d<=v){f.act=f.goal;f.inside=f.goal==="in";f.wait=Math.floor(rnd(250,700));if(f.act==="fish"||f.act==="drink")f.dir=1}
+ else{f.x+=dx/d*v;f.y+=dy/d*v;if(Math.abs(dx)>1)f.dir=Math.sign(dx)}
+}
+function critter(f){
+ const k=f.k,walk=f.wait<=0,s=walk?Math.sin(t/7+f.n)*5:0,eat=f.act==="graze"||f.act==="drink";
+ const z=.8+f.y/600;
+ x.save();x.translate(f.x,f.y-(f.act==="play"?Math.abs(Math.sin(t/9))*14:0));x.scale(f.dir*z,z);
+ oval(0,0,k==="chicken"?14:28,5,"#0004");
+ const leg=(a,h,w,c,m)=>{line(c,w,a,-h,a+m*.3+2,-h/2);line(c,w*.65,a+m*.3+2,-h/2,a+m,-2);oval(a+m+1,-2,w*.5,2.5,"#241c18")};
+ if(k==="cow"||k==="sheep"||k==="pig"){
+  const[l,d]={cow:["#fffdf8","#a89c90"],sheep:["#fbf7ec","#b5aa95"],pig:["#f6c1bd","#b06e70"]}[k],h=k==="pig"?15:24,y=-h-11;
+  const face=k==="sheep"?["#6e5f56","#2c2420"]:[l,d];
+  leg(-19,h,7,d,-s);leg(12,h,7,d,s);leg(-12,h,8,k==="sheep"?"#3a302b":l,s);leg(19,h,8,k==="sheep"?"#3a302b":l,-s);
+  line(d,2,-27,y-4,-33,y+8+Math.sin(t/15)*3,-31,y+16);
+  ball(0,y,29,17,l,d);ball(-17,y-2,14,16,l,d);
+  if(k==="cow"){poly("#33251e",-20,y-13,-6,y-17,-1,y-6,-10,y+2,-22,y-3);poly("#33251e",8,y,19,y+2,15,y+12,6,y+9);ball(-6,y+16,7,5,"#f5bcb5","#c07f7c")}
+  if(k==="sheep")for(let i=0;i<18;i++)ball(Math.cos(i*.35)*25,y+Math.sin(i*.35)*15,8,7,l,d);
+  const hx=eat?38:33,hy=eat?-10+Math.sin(t/8)*2:y-14;
+  poly(k==="sheep"?l:d,18,y-10,hx-7,hy-6,hx+4,hy+6,24,y+6);
+  poly(face[1],hx-4,hy-7,hx-14,hy-10,hx-6,hy-1);
+  if(k==="cow")line("#d8c9a3",3,hx-1,hy-9,hx+2,hy-17);
+  ball(hx,hy,10,11,...face);ball(hx+7,hy+5,7,6,k==="sheep"?"#8b7a70":"#f3b5ad",k==="sheep"?"#3b302b":"#b5716c");
+  oval(hx+10,hy+4,1,1.6,"#3a201e");oval(hx+2,hy-3,2,2.3,"#140d0a");oval(hx+2.6,hy-4,.7,.7,"#fff");
+ }else if(k==="chicken"){
+  const peck=eat&&t%50<20;
+  line("#d29424",2,-3,-9,-3+s/2,0,3+s/2,0);line("#d29424",2,4,-9,4-s/2,0,10-s/2,0);
+  poly("#8e4a22",-8,-19,-23,-33,-18,-13);ball(0,-15,13,10,"#d98a4a","#7c3d1c");ball(-3,-15,8,5,"#c2763a","#6a3216");
+  const hx=peck?17:10,hy=peck?-9:-29;
+  poly("#c9783d",3,-21,hx-4,hy-2,hx+3,hy+3,11,-12);oval(hx-1,hy-6,3,3,"#c5302b");ball(hx,hy,6,6,"#e59a58","#97501f");
+  poly("#e8ab2c",hx+5,hy-2,hx+12,hy+1,hx+5,hy+3);oval(hx+2,hy-1,1.3,1.3,"#111");oval(hx+4,hy+5,2,3,"#c5302b");
+ }else{
+  const kid=k==="kid",sit=f.act==="fish";if(kid)x.scale(.75,.75);
+  const[c,c2]={grandpa:["#6b8a9e","#2f485c"],grandma:["#b08fae","#59405e"],kid:["#e0704f","#8b321f"]}[k];
+  if(sit){box(-12,-18,22,18,"#7a5636");line("#3d4654",8,-4,-22,14,-20,15,-3)}
+  else{leg(-4,30,8,"#3b4453",s);leg(5,30,8,"#525e72",-s)}
+  if(sit)x.translate(0,8);
+  if(k==="grandma")poly(c2,-9,-42,9,-42,17,-13,-17,-13);
+  poly(c2,-11,-52,11,-52,9,-27,-9,-27);ball(0,-43,10,15,c,c2);
+  const hand=f.act==="water"||sit?[18,-40]:f.act==="play"?[14,-68]:[-s*1.5,-31];
+  line(c2,7,0,-52,hand[0]/2+2,-42,...hand);oval(...hand,3.2,3.2,"#e8b793");
+  box(-2,-60,6,7,"#d9a57f");ball(1,-68,9,11,"#f7d3b4","#bd8560");ball(-3,-67,2,3,"#e8b793","#b47e5c");
+  oval(6,-70,1.4,1.7,"#2b1d16");line("#6d4a35",1,4,-73,9,-73);line("#c99272",2,9,-69,11,-65,8,-65);line("#9b4c44",1.2,4,-61,8,-62);
+  if(k==="grandpa"){ball(0,-77,14,3.5,"#a8875f","#4d3822");ball(0,-81,9,7,"#a8875f","#4d3822");line("#ddd",3,-7,-71,-6,-63)}
+  if(k==="grandma"){ball(-2,-75,11,8,"#f4f4f4","#8f8f8f");ball(-11,-76,6,6,"#eee","#8f8f8f")}
+  if(kid){ball(-1,-75,11,8,"#b57c43","#4e2d12");line("#4e2d12",3,-8,-72,-12,-62)}
+  if(sit){line("#6b4a2b",2,18,-40,62,-78);line("#eee",.8,62,-78,70,6+Math.sin(t/20)*3);oval(70,6,3,3,"#d94b4b")}
+  if(f.act==="water"){box(16,-42,14,11,"#5b8fa8");line("#5b8fa8",4,28,-40,38,-46);for(let i=0;i<4;i++)oval(39+i*3,-44+(t*1.5+i*11)%40,1.5,2,"#9fd4f5")}
+  if((sky==="rain"||sky==="storm")&&!sit){line("#2e2a28",2,hand[0],hand[1],6,-98);x.fillStyle=fade(-118,-94,"#f6d04d","#b98512");x.beginPath();x.arc(6,-94,28,Math.PI,0);x.fill()}
+ }
+ x.restore();
+}
+function barn(a){
+ const snow=sky==="snow";x.save();x.translate(a,64);oval(0,2,135,12,"#0004");
+ box(-95,-100,190,100,fade(-100,0,"#b5402f","#7e271d"));
+ for(let i=-85;i<95;i+=14)line("#0002",1,i,-100,i,0);
+ poly(snow?"#eef4f8":"#5a4a46",-108,-94,-68,-150,0,-176,68,-150,108,-94,62,-138,0,-160,-62,-138);
+ poly("#a53728",-95,-100,-62,-140,0,-161,62,-140,95,-100);
+ box(-18,-142,36,28,"#f3ead6");box(-14,-138,28,24,"#2a1a14");
+ box(-42,-70,84,70,"#f3ead6");box(-36,-64,72,64,day?"#2e1c14":"#8a5a24");
+ oval(-18,-4,22,9,"#d6b04e");line("#f3ead6",4,-70,-64,-42,0);line("#f3ead6",4,70,-64,42,0);x.restore();
+}
+function world(){
+ const snow=sky==="snow";
+ x.save();x.translate(-cam,G);x.scale(u,u);
+ line(snow?"#cdd8e2":"#b7996a",30,230,68,330,110,WW/2,120,WW-330,110,WW-230,68);
+ for(let i=0;i<700;i++){const a=i*137.5%WW,b=12+i*61.8%D,w=Math.sin(t/40+a/60)*2;line(snow?"#aabed0":i%3?"#4f7a2c":"#a3c862",1,a,b,a+w,b-4-b/45);if(!snow&&!(i%29))oval(a+6,b,2,2,i%2?"#fff":"#f4d35e")}
+ tree(60,48,1.2);tree(WW-45,52,1.3);tree(WW*.4,30,.8);tree(WW*.63,26,.7);
+ for(let a=360;a<WW-390;a+=34){box(a,6,5,24,"#80603f");line("#a17d55",3,a,12,a+34,12);line("#a17d55",3,a,21,a+34,21)}
+ x.save();x.translate(230-W/2,64-G-24);house(0);x.restore();barn(WW-230);
+ for(let i=0;i<12;i++){const a=390+i*9,b=78+i%3*6;line("#4f7a2c",2,a,b+10,a,b);oval(a,b,4,4,["#e0607a","#f4d35e","#b58be0"][i%3])}
+ oval(L.x,L.y,L.rx+14,L.ry+8,snow?"#d5dee6":"#9c8a5c");
+ oval(L.x,L.y,L.rx,L.ry,fade(L.y-L.ry,L.y+L.ry,snow?"#e6f4fb":day?"#8cc8e8":"#2d3f6e",snow?"#a9cbe0":day?"#2f6f99":"#0e1a3a"));
+ for(let i=0;i<14;i++){const a=L.x+Math.sin(i*2.4)*L.rx*.75,b=L.y+Math.cos(i*1.7)*L.ry*.7,w=12+Math.sin(t/25+i)*8;line("#ffffff66",1.5,a-w,b,a+w,b)}
+ folk.forEach(move);folk.filter(f=>!f.inside).sort((a,b)=>a.y-b.y).forEach(critter);
+ if(say&&t<say.end&&!say.f.inside){x.font="700 20px Nunito,system-ui,sans-serif";const w=x.measureText(say.text).width+20,a=say.f.x-w/2,b=say.f.y-135;box(a,b,w,32,"#fffaf0");x.fillStyle="#3b2f4a";x.fillText(say.text,a+10,b+22)}
+ x.restore();
+}
+cv.onpointerdown=e=>{down={x:e.clientX,cam,far:false};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!down)return;const d=e.clientX-down.x;if(Math.abs(d)>8)down.far=true;cam=Math.max(0,Math.min(WW*u-W,down.cam-d))};
+cv.onpointercancel=()=>down=null;
+cv.onpointerup=e=>{if(down&&!down.far){const a=(e.clientX+cam)/u,b=(e.clientY-G)/u,f=folk.find(f=>!f.inside&&Math.abs(a-f.x)<40&&b<f.y+12&&b>f.y-80);if(f)say={f,text:words[f.k],end:t+150}}down=null};
+$("turn").onclick=async()=>{
+ try{
+  if(!document.fullscreenElement)await document.documentElement.requestFullscreen();
+  await screen.orientation.lock(innerWidth>innerHeight?"portrait":"landscape");
+ }catch(e){$("why").textContent="This browser can’t rotate for you. Turn on auto-rotate and turn your phone.";setTimeout(()=>$("why").textContent="",5000)}
+};
+ready=true;layout();
+const names={clear:"Sunny skies",partly:"Some clouds",cloudy:"Cloudy",fog:"Foggy",rain:"Rainy",snow:"Snowy",storm:"Thunderstorms"};
+const kind=c=>c>=95?"storm":c>=85?"snow":c>=80?"rain":c>=71?"snow":c>=51?"rain":c>=45?"fog":c===3?"cloudy":c===2?"partly":"clear";
+let cur=null,asked=0,list0=[];
+try{list0=JSON.parse(localStorage.getItem("farmPlaces"))||[]}catch(e){}
+function draw(){
+ $("saved").replaceChildren(...list0.map((p,i)=>{
+  const row=document.createElement("div");row.className="row";
+  const go=document.createElement("button"),del=document.createElement("button");
+  go.textContent=p.name;go.onclick=()=>{show(p);$("sheet").close()};
+  del.textContent="✕";del.className="small";del.setAttribute("aria-label","Remove "+p.name);
+  del.onclick=()=>{list0.splice(i,1);keep();draw()};
+  row.append(go,del);return row;
+ }));
+}
+function keep(){try{localStorage.setItem("farmPlaces",JSON.stringify(list0))}catch(e){}}
+function show(p){asked++;cur=p;load(p.lat,p.lon,p.name)}
+let data=null,sel=0;
+const icon={clear:"☀️",partly:"⛅",cloudy:"☁️",fog:"🌫️",rain:"🌧️",snow:"❄️",storm:"⛈️"};
+const label=(i)=>i?new Date(data.daily.time[i]+"T12:00").toLocaleDateString("en-US",{weekday:"short"}):"Today";
+function view(i){
+ sel=i;if(!data)return;
+ const c=data.current,d=data.daily;
+ sky=kind(i?d.weather_code[i]:c.weather_code);day=i?true:!!c.is_day;
+ $("temp").textContent=Math.round(i?d.temperature_2m_max[i]:c.temperature_2m)+"°F";
+ $("desc").textContent=(i?label(i)+": ":"")+(!day&&sky==="clear"?"Clear night":names[sky])+" · "+cur.name;
+ $("week").replaceChildren(...d.time.map((_,n)=>{
+  const b=document.createElement("button");
+  b.textContent=label(n)+"\n"+icon[kind(d.weather_code[n])]+"\n"+Math.round(d.temperature_2m_max[n])+"°";
+  b.setAttribute("aria-pressed",n===i);b.onclick=()=>view(n);return b;
+ }));
+}
+async function load(lat,lon){
+ clearInterval(timer);timer=setInterval(()=>load(lat,lon),900000);
+ const p=cur;
+ try{
+  const r=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max&temperature_unit=fahrenheit&timezone=auto`)).json();
+  if(p!==cur)return;
+  data=r;view(sel);
+ }catch(e){$("desc").textContent="Couldn’t get the weather. Check the internet and try again."}
+}
+function locate(){
+ const n=++asked;$("desc").textContent="Finding you…";
+ const fail=code=>{
+  if(n!==asked)return;
+  const why={1:"Location is blocked for this page or browser.",2:"This device couldn’t work out where it is.",3:"Finding you took too long."}[code]||"This browser can’t share location here.";
+  const next=" Search a town, or try again.";
+  if(list0.length)show(list0[0]);
+  $("why").textContent=why+next;
+ };
+ if(!navigator.geolocation)return fail();
+ navigator.geolocation.getCurrentPosition(p=>{if(n===asked){$("why").textContent="";const h={lat:p.coords.latitude,lon:p.coords.longitude,name:"Home"};try{localStorage.setItem("farmHome",JSON.stringify(h))}catch(e){}show(h)}},e=>fail(e.code),{timeout:30000,maximumAge:600000});
+}
+$("here").onclick=()=>{$("sheet").close();locate()};
+$("bar").onsubmit=async e=>{
+ e.preventDefault();const q=$("city").value.trim();if(!q)return;$("why").textContent="";
+ try{
+  const r=(await (await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&name="+encodeURIComponent(q))).json()).results;
+  if(!r){$("sheet").close();$("why").textContent="No town by that name. Try just the town, without the state.";return}
+  const s={lat:r[0].latitude,lon:r[0].longitude,name:[r[0].name,r[0].admin1].filter(Boolean).join(", ")};
+  show(s);$("city").value="";$("city").blur();$("sheet").close();
+ }catch(err){$("why").textContent="Couldn’t search. Check the internet and try again."}
+};
+$("pill").onclick=()=>cur?$("sheet").showModal():locate();
+$("sheet").onclick=e=>{if(e.target===$("sheet"))$("sheet").close()};
+$("full").onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>$("why").textContent="This browser can’t go full screen.")};
+$("save").onclick=()=>{
+ if(!cur||list0.some(p=>p.lat===cur.lat&&p.lon===cur.lon))return;
+ const name=prompt("What should we call this place?",cur.name);
+ if(!name)return;
+ list0.push({lat:cur.lat,lon:cur.lon,name});keep();draw();show(list0[list0.length-1]);
+ $("why").textContent="Saved "+name+".";setTimeout(()=>$("why").textContent="",3000);
+};
+$("call").replaceChildren(...[["chicken","🐔"],["cow","🐄"],["sheep","🐑"],["pig","🐖"],["grandpa","👴"],["grandma","👵"],["kid","🧒"]].map(([k,icon])=>{
+ const b=document.createElement("button");b.textContent=icon;b.setAttribute("aria-label","Bring out "+k);b.onclick=()=>summon(k);return b;
+}));
+function summon(k){
+ const door=["grandpa","grandma","kid"].includes(k)?230:WW-230,same=folk.filter(f=>f.k===k);
+ let f=same.find(f=>f.inside);
+ if(!f&&same.length<5){f={k,n:folk.length};folk.push(f)}
+ f=f||same[0];
+ const side=door<WW/2?1:-1;
+ Object.assign(f,{x:door,y:66,tx:door+side*rnd(60,260),ty:rnd(90,L.y-L.ry-6),goal:"rest",act:"",wait:0,inside:false,dir:side});
+ cam=Math.max(0,Math.min(WW*u-W,door*u-W/2));
+}
+draw();
+let home=null;try{home=JSON.parse(localStorage.getItem("farmHome"))}catch(e){}
+if(home){show(home)}
+else if(list0.length)show(list0[0]);
+scene();
+</script>
+</body>
+</html>
