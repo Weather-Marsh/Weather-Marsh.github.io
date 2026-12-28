@@ -1,0 +1,17 @@
+{
+  "name": "Engineering · Teacher",
+  "short_name": "Engineering",
+  "description": "The teacher version of the engineering course site: every class, all lessons open, answer reveal, teacher notes and Canvas links.",
+  "id": "./teacher-asd123.html",
+  "start_url": "./teacher-asd123.html",
+  "scope": "./teacher-asd123.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#EEF3F6",
+  "theme_color": "#1A2733",
+  "icons": [
+    { "src": "teacher-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "teacher-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "teacher-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
