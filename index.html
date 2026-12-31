@@ -3185,6 +3185,12 @@ body:has(#top[open]) :is(#pill,#next),body:has(#cal[open]) #clock{visibility:hid
 #head#head#head#head#head#head#head#head #nav,#head#head#head#head#head#head#head#head #clock,#head#head#head#head#head#head#head#head .week{margin-top:-4px}
 }
 </style>
+<style>
+/* weather panel: top left corner sits exactly on the town button's */
+#top#top#top#top#top#top#top#top#top,#top#top#top#top#top#top#top#top#top[open]{left:var(--bx,8px);top:var(--by,8px);width:min(460px,100vw - var(--bx,8px) - 8px);max-height:calc(100dvh - var(--by,8px) - 8px);border-radius:18px}
+#top#top#top#top#top#top#top#top#top[open]{clip-path:inset(0 0 0 0 round 18px)}
+@starting-style{#top#top#top#top#top#top#top#top#top[open]{clip-path:inset(0 calc(100% - var(--bw,99px)) calc(100% - var(--bh,64px)) 0 round 18px)}}
+</style>
 <script>
 for(const e of["pointerdown","click"])$("clock").addEventListener(e,()=>{const r=$("clock").getBoundingClientRect();if(r.width)$("cal").style.setProperty("--ox",Math.max(0,r.left-Math.max(0,(innerWidth-460)/2-6))+"px")},true);
 </script>
