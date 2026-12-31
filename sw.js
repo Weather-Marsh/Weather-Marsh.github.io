@@ -1,6 +1,6 @@
 // Farm app: always try the internet first, so an upload shows up the next time the app opens.
 // The saved copy is only used when there is no connection.
-const CACHE='farm-app-v28';
+const CACHE='farm-app-v30';
 const CORE=['./','index.html','manifest.json','farm-icon-192.png','farm-icon-512.png'];
 self.addEventListener('install',e=>{
  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()));
