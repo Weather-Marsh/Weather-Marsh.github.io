@@ -2360,7 +2360,7 @@ function holidays(y){
 }
 let events=read("farmCal",[]);if(!Array.isArray(events))events=[];
 const occurs=(e,day)=>{if(day<e.date)return false;if(!e.repeat)return day===e.date;const a=fromIso(e.date),b=fromIso(day);return e.repeat==="weekly"?a.getDay()===b.getDay():e.repeat==="monthly"?a.getDate()===b.getDate():day.slice(5)===e.date.slice(5)};
-const mine=day=>events.filter(e=>occurs(e,day)).sort((p,q)=>(p.time||"").localeCompare(q.time||""));
+const mine=day=>[...events.filter(e=>occurs(e,day)),...(window.gOn?.(day)||[])].sort((p,q)=>(p.time||"").localeCompare(q.time||""));
 const onDay=day=>[...(holidays(+day.slice(0,4))[day]||[]),...mine(day)];
 const clockText=t=>new Date(2000,0,1,...t.split(":").map(Number)).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
 const longDay=day=>fromIso(day).toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"});
@@ -2382,7 +2382,7 @@ function evRow(item,day,showDate){
  if(!item.id){row.append(el("div",text));return row}
  const edit=el("button",text,{onclick:()=>{editId=item.id;$("evtitle").value=item.title;$("evdate").value=item.date;$("evtime").value=item.time;$("evrepeat").value=item.repeat;$("evsave").textContent="Save";$("evcancel").hidden=false;$("calform").scrollIntoView({behavior:"smooth",block:"nearest"});$("evtitle").focus()}});
  edit.setAttribute("aria-label","Edit "+item.title);
- const del=el("button","🗑",{className:"del",onclick:()=>{if(!del.classList.contains("sure")){del.classList.add("sure");del.textContent=item.repeat?"Delete all?":"Delete?";setTimeout(()=>{del.classList.remove("sure");del.textContent="🗑"},3000);return}events=events.filter(e=>e.id!==item.id);if(editId===item.id)resetForm();saveCal()}});
+ const del=el("button","🗑",{className:"del",onclick:()=>{if(!del.classList.contains("sure")){del.classList.add("sure");del.textContent=item.repeat?"Delete all?":"Delete?";setTimeout(()=>{del.classList.remove("sure");del.textContent="🗑"},3000);return}window.gDrop?.(item);events=events.filter(e=>e.id!==item.id);if(editId===item.id)resetForm();saveCal()}});
  del.setAttribute("aria-label","Delete "+item.title);row.append(edit,del);return row;
 }
 function drawCal(slide){
@@ -2416,6 +2416,7 @@ $("evcancel").onclick=resetForm;
 $("calform").onsubmit=e=>{
  e.preventDefault();const title=$("evtitle").value.trim(),date=$("evdate").value;if(!title||!date)return;
  const item={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,date,time:$("evtime").value,repeat:$("evrepeat").value};
+ item.gid=events.find(x=>x.id===item.id)?.gid;window.gMark?.(item);
  events=[...events.filter(x=>x.id!==item.id),item];calSel=date;calMonth=date.slice(0,7);resetForm();document.activeElement.blur();saveCal();toast("Saved to "+longDay(date));
 };
 $("clock").onclick=()=>{calSel=today_();calMonth=calSel.slice(0,7);resetForm();drawCal();const d=$("cal");if(!d.open){d.showModal();document.activeElement.blur();d.scrollTop=0}};
@@ -3214,15 +3215,109 @@ body.lite #dock#dock.open #crew button{animation:none}
 <style>
 body.lite *,body.lite *::before,body.lite *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;filter:none!important}
 #tray#tray.open>:nth-child(5){animation-delay:260ms}
+#head #tray#tray>button{order:0}
 #head#head #tray>#litebtn{border-radius:50%;font-size:20px;padding:0}
 body.lite #head#head #tray>#litebtn[aria-pressed=true]{background:var(--p2);color:#fff}
 </style>
 <script>
 (()=>{
-const b=el("button","🐢",{id:"litebtn"});b.setAttribute("aria-label","Lite mode: fewer effects, runs smoother");$("tray").append(b);
+const b=el("button","🐢",{id:"litebtn"});b.setAttribute("aria-label","Lite mode: fewer effects, runs smoother");
+// menu order, top to bottom: sound, notifications, turtle, 3D
+$("tray").append($("snd"),$("bell"),b,$("b3"));
 const apply=()=>{document.body.classList.toggle("lite",SLOW);b.setAttribute("aria-pressed",SLOW);MAXR=SLOW?1:FULLR;fx.length=0;size();zoomAt(z)};
 b.onclick=()=>{SLOW=!SLOW;try{localStorage.setItem("farmLite",SLOW?"1":"0")}catch(e){}apply();toast(SLOW?"Lite mode on: fewer effects, smoother running":"Lite mode off")};
 if(SLOW)apply();else b.setAttribute("aria-pressed",false);
+})();
+</script>
+<style>
+#head#head#head #gbtn{grid-area:2/3;width:44px;height:44px;padding:0;border-radius:50%;font:800 19px system-ui,sans-serif}
+@media (max-width:639px){#head#head#head#head#head#head#head#head #clock{justify-self:end;margin:0}}
+@media (min-width:640px){
+#head#head#head#head#head#head#head#head{grid-template-columns:124px 134px 44px minmax(0,1fr) 44px}
+#head#head#head#head#head#head#head#head #gbtn{grid-area:1/3;align-self:center;margin-top:-4px}
+#head#head#head#head#head#head#head#head .week{grid-area:1/4}
+#head#head#head#head#head#head#head#head #more{grid-area:1/5}
+}
+#gbox{width:min(360px,calc(100% - 24px));max-height:85dvh;overflow-y:auto;padding:16px;border-radius:24px}
+#gbox p{margin:10px 0;line-height:1.35;overflow-wrap:anywhere}
+#gbox input,#gbox button,#gbox a{box-sizing:border-box;display:block;width:100%;min-height:44px;margin-top:8px;border:0;border-radius:14px;padding:10px;font:600 15px system-ui,sans-serif;text-align:center;text-decoration:none;background:#fff3dc;color:#17261c}
+#gbox [hidden]{display:none}
+</style>
+<script>
+// ---------- Google Calendar sync ----------
+(()=>{
+const API="https://www.googleapis.com/calendar/v3/calendars/primary/events";
+let cid=read("farmGid",""),list=read("farmG",[]),dels=read("farmGDel",[]),token="",until=0,client=null,busy=false,again=false;
+const btn=el("button","G",{id:"gbtn",type:"button"}),box=el("dialog","",{id:"gbox"}),status=el("p",""),rows=el("div","");
+btn.setAttribute("aria-label","Google Calendar");
+const input=el("input","",{placeholder:"Paste your Google client ID",value:cid});input.setAttribute("aria-label","Google client ID");
+const go=el("button","Connect and sync"),open=el("a","Open Google Calendar",{href:"https://calendar.google.com/",target:"_blank",rel:"noopener"}),off=el("button","Disconnect"),close=el("button","Close",{onclick:()=>box.close()});
+box.append(el("b","Google Calendar"),status,rows,input,go,open,off,close);
+$("head").append(btn);document.body.append(box);
+
+const redraw=()=>{clockSeen="";tickClock();if($("cal").open)drawCal();show()};
+window.gOn=day=>{const own=new Set(events.map(e=>e.gid));return list.filter(e=>day>=e.date&&day<=e.end&&!own.has(e.gid)&&!own.has(e.series)).map(e=>({icon:"📆",title:e.title,date:e.date,time:day===e.date?e.time:""}))};
+function show(msg){
+ const next=list.filter(e=>e.end>=today()).slice(0,8);
+ status.textContent=msg||(!cid?"Add your client ID once to connect.":token&&Date.now()<until?"Connected.":"Tap Connect to sync.");
+ rows.replaceChildren(...next.map(e=>el("p","📆 "+fromIso(e.date).toLocaleDateString([],{month:"short",day:"numeric"})+(e.time?" · "+clockText(e.time):"")+" · "+e.title)));
+ input.hidden=!!cid;off.hidden=!cid;
+}
+function load(){
+ if(window.google?.accounts||document.getElementById("gsi"))return;
+ const sc=el("script","",{id:"gsi",src:"https://accounts.google.com/gsi/client"});sc.onerror=()=>sc.remove();document.head.append(sc);
+}
+// must run from a tap, because Google opens a small sign-in window
+function signIn(){
+ if(token&&Date.now()<until)return sync();
+ if(!window.google?.accounts){load();return show("Loading Google. Tap Connect again in a moment.")}
+ client??=google.accounts.oauth2.initTokenClient({client_id:cid,scope:"https://www.googleapis.com/auth/calendar.events",
+  callback:r=>{if(!r.access_token)return show("Google didn’t allow access.");token=r.access_token;until=Date.now()+(r.expires_in-60)*1000;sync()},
+  error_callback:()=>{show("Sign-in didn’t finish. Tap Connect to try again.");toast("Not sent to Google yet. Tap G to sync.")}});
+ client.requestAccessToken({prompt:""});
+}
+async function call(url,method="GET",body){
+ const r=await fetch(url,{method,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:body&&JSON.stringify(body)});
+ if(r.status===401)token="";
+ if(!r.ok&&!(method==="DELETE"&&(r.status===404||r.status===410)))throw new Error(r.status);
+ return r.status===204||method==="DELETE"?null:r.json();
+}
+const addDays=(d,n)=>{const x=fromIso(d);x.setDate(x.getDate()+n);return iso(x)};
+function toGoogle(e){
+ const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;let start,end;
+ if(e.time){
+  const a=new Date(e.date+"T"+e.time),b=new Date(+a+36e5),f=d=>iso(d)+"T"+d.toTimeString().slice(0,8);
+  start={dateTime:f(a),timeZone:zone,date:null};end={dateTime:f(b),timeZone:zone,date:null};
+ }else{start={date:e.date,dateTime:null};end={date:addDays(e.date,1),dateTime:null}}
+ return{summary:e.title,start,end,recurrence:e.repeat?["RRULE:FREQ="+e.repeat.toUpperCase()]:[]};
+}
+async function sync(){
+ if(busy){again=true;return}busy=true;show("Syncing…");
+ try{
+  for(const id of[...dels]){await call(API+"/"+id,"DELETE");dels=dels.filter(x=>x!==id);write("farmGDel",dels)}
+  for(const e of events.filter(x=>x.gpend)){
+   const made=await call(e.gid?API+"/"+e.gid:API,e.gid?"PATCH":"POST",toGoogle(e));
+   const now=events.find(x=>x.id===e.id);
+   if(!now)dels.push(made.id);else{now.gid=made.id;if(now===e)delete now.gpend}
+   write("farmCal",events);write("farmGDel",dels);
+  }
+  const q=new URLSearchParams({singleEvents:true,orderBy:"startTime",maxResults:2500,timeMin:new Date(Date.now()-90*864e5).toISOString(),timeMax:new Date(Date.now()+400*864e5).toISOString()});
+  const got=[];let page="";
+  do{const r=await call(API+"?"+q+(page?"&pageToken="+page:""));got.push(...r.items);page=r.nextPageToken}while(page);
+  list=got.filter(i=>i.start).map(i=>{
+   const timed=i.start.dateTime,a=timed?new Date(timed):null,date=timed?iso(a):i.start.date;
+   return{gid:i.id,series:i.recurringEventId,title:i.summary||"(No title)",date,time:timed?a.toTimeString().slice(0,5):"",end:timed?iso(new Date(+new Date(i.end.dateTime)-1)):addDays(i.end.date,-1)};
+  });
+  write("farmG",list);redraw();show("Synced.");
+ }catch(err){show("Couldn’t sync ("+err.message+"). Tap Connect to try again.")}
+ busy=false;if(again){again=false;sync()}
+}
+window.gMark=item=>{if(!cid)return;item.gpend=true;setTimeout(signIn)};
+window.gDrop=item=>{if(!cid||!item.gid)return;dels.push(item.gid);write("farmGDel",dels);setTimeout(signIn)};
+btn.onclick=()=>{load();show();box.showModal();if(token&&Date.now()<until)sync()};
+go.onclick=()=>{if(!cid){cid=input.value.trim();if(!cid)return show("Paste the client ID first.");write("farmGid",cid)}show();signIn()};
+off.onclick=()=>{if(token)window.google?.accounts.oauth2.revoke(token);token="";cid="";list=[];dels=[];client=null;input.value="";for(const k of["farmGid","farmG","farmGDel"])localStorage.removeItem(k);for(const e of events){delete e.gid;delete e.gpend}write("farmCal",events);redraw()};
+if(cid)load();redraw();
 })();
 </script>
 </body>
