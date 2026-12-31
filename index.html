@@ -224,7 +224,7 @@ dialog[open]::backdrop{opacity:1}@starting-style{dialog[open]::backdrop{opacity:
 @keyframes edtWave{to{transform:translateX(-50%)}}
 #crew hr{flex:none;width:2px;height:40px;margin:0 4px;border:0;border-radius:1px;background:color-mix(in srgb,var(--c2) 55%,transparent)}
 #dock #crew button{flex:1 0 50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;aspect-ratio:auto;max-width:none;height:62px;padding:0;border:0;border-radius:20px;overflow:visible;background:transparent;color:#fffdf6;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;touch-action:pan-x}
-#crew button canvas{width:42px;height:42px;border-radius:50%;background:#efe8fb}
+#crew button canvas{width:42px;height:42px;border-radius:50%;background:#fff3dc}
 #crew small{display:block;font-size:9px;line-height:11px;white-space:nowrap;text-transform:capitalize}
 #dock #crew button.holding{transform:scale(1.08);background:#ffffff30}#dock #crew button.holding::after{inset:0}
 #crew button.needs::before{top:1px;right:3px}
@@ -265,7 +265,7 @@ body.decorating :is(#dock,#cal){display:none}
 @property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
 @keyframes ring{to{--a:360deg}}
 @keyframes twinkle{0%,100%{opacity:.15}50%{opacity:1}}
-#play,#care{color:#fffdf6;border:3px solid transparent;background:linear-gradient(160deg,var(--c3),var(--c4) 70%) padding-box,conic-gradient(from var(--a),var(--c1),var(--c2),#e3d4ff,var(--c3),var(--c2),var(--c1)) border-box;box-shadow:0 0 18px 2px color-mix(in srgb,var(--c2) 55%,transparent),0 10px 30px #0006;animation:ring 5s linear infinite!important;backdrop-filter:none;-webkit-backdrop-filter:none}
+#play,#care{color:#fffdf6;border:3px solid transparent;background:linear-gradient(160deg,var(--c3),var(--c4) 70%) padding-box,conic-gradient(from var(--a),var(--c1),var(--c2),#f7ebbd,var(--c3),var(--c2),var(--c1)) border-box;box-shadow:0 0 18px 2px color-mix(in srgb,var(--c2) 55%,transparent),0 10px 30px #0006;animation:ring 5s linear infinite!important;backdrop-filter:none;-webkit-backdrop-filter:none}
 #play{width:68px;padding:5px 4px;border-radius:34px;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;transform-origin:50% 100%}
 #play[hidden]{transform:translateY(14px) scale(.4)}@starting-style{#play:not([hidden]){transform:translateY(14px) scale(.4)}}
 #play b{font-size:9.5px;line-height:12px;margin:3px 0 4px;white-space:nowrap;color:var(--c2)}
@@ -275,19 +275,19 @@ body.decorating :is(#dock,#cal){display:none}
 #play small{font-size:8px}
 #play div button.did{background:#4caf5099}
 @keyframes actpop{from{opacity:0;transform:translateY(14px) scale(.5)}}
-#care{color:#fffdf6}#care button{background:#efe8fbf0;color:#17261c}#care .stat i{background:#ffffff33}#care .hearts{color:var(--c2)}
-#play::after,#crewbox>.ebg::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(2px 2px at 18% 22%,#fff,#0000),radial-gradient(1.5px 1.5px at 72% 12%,#e3d4ff,#0000),radial-gradient(2.5px 2.5px at 85% 55%,#fff,#0000),radial-gradient(1.5px 1.5px at 40% 70%,var(--c2),#0000),radial-gradient(2px 2px at 58% 38%,#fff,#0000),radial-gradient(1.5px 1.5px at 10% 82%,#e3d4ff,#0000);animation:twinkle 2.4s ease-in-out infinite}
+#care{color:#fffdf6}#care button{background:#fff3dcf0;color:#17261c}#care .stat i{background:#ffffff33}#care .hearts{color:var(--c2)}
+#play::after,#crewbox>.ebg::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(2px 2px at 18% 22%,#fff,#0000),radial-gradient(1.5px 1.5px at 72% 12%,#f7ebbd,#0000),radial-gradient(2.5px 2.5px at 85% 55%,#fff,#0000),radial-gradient(1.5px 1.5px at 40% 70%,var(--c2),#0000),radial-gradient(2px 2px at 58% 38%,#fff,#0000),radial-gradient(1.5px 1.5px at 10% 82%,#f7ebbd,#0000);animation:twinkle 2.4s ease-in-out infinite}
 #dock #crew button.picked{background:color-mix(in srgb,var(--c2) 45%,transparent)}
 #play{animation-duration:5s!important}
 @media (max-height:520px){#play{padding:2px 3px}#play b{margin:0;font-size:8px;line-height:9px}#play div{gap:1px}#play div button{min-height:35px;font-size:13px;line-height:1;padding:0}#play small{font-size:7px;line-height:8px}}
 
 /* shared magic: glowing turning border over a deep gradient */
-#head button,#why,#tunes,#top,#hours,#cal,#yard{color:#fffdf6;border:2px solid transparent;background:linear-gradient(160deg,var(--c3),var(--c4) 75%) padding-box,conic-gradient(from var(--a),var(--c1),var(--c2),#e3d4ff,var(--c3),var(--c2),var(--c1)) border-box;box-shadow:0 0 12px 1px color-mix(in srgb,var(--c2) 45%,transparent),0 6px 16px #0004;backdrop-filter:none;-webkit-backdrop-filter:none;animation:ring 5s linear infinite}
-#head button[aria-pressed=true]{color:#fffdf6;border-color:#e3d4ff;background:linear-gradient(160deg,var(--c1),var(--c3)) padding-box,#e3d4ff border-box;box-shadow:0 0 16px 3px color-mix(in srgb,var(--c2) 75%,transparent)}
+#head button,#why,#tunes,#top,#hours,#cal,#yard{color:#fffdf6;border:2px solid transparent;background:linear-gradient(160deg,var(--c3),var(--c4) 75%) padding-box,conic-gradient(from var(--a),var(--c1),var(--c2),#f7ebbd,var(--c3),var(--c2),var(--c1)) border-box;box-shadow:0 0 12px 1px color-mix(in srgb,var(--c2) 45%,transparent),0 6px 16px #0004;backdrop-filter:none;-webkit-backdrop-filter:none;animation:ring 5s linear infinite}
+#head button[aria-pressed=true]{color:#fffdf6;border-color:#f7ebbd;background:linear-gradient(160deg,var(--c1),var(--c3)) padding-box,#f7ebbd border-box;box-shadow:0 0 16px 3px color-mix(in srgb,var(--c2) 75%,transparent)}
 /* the sound, 3D and arrow buttons swirl like the logo button */
 #head #snd,#head #b3,#head .arrow{border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c4) 75%,transparent) 0,transparent 68%),conic-gradient(from var(--a),var(--c3),var(--c1),var(--c2),var(--c3),var(--c1),var(--c4),var(--c3));border:2px solid var(--c2);animation:ring 9s linear infinite,halo 3.6s ease-in-out infinite alternate;text-shadow:0 1px 3px #000a}
 @keyframes halo{from{box-shadow:0 0 6px 0 color-mix(in srgb,var(--c2) 35%,transparent)}to{box-shadow:0 0 18px 5px color-mix(in srgb,var(--c1) 70%,transparent)}}
-#head .week button[aria-pressed=true]{background:linear-gradient(160deg,var(--c2),var(--c1)) padding-box,#e3d4ff border-box;color:#fff;text-shadow:0 1px 3px #000a}
+#head .week button[aria-pressed=true]{background:linear-gradient(160deg,var(--c2),var(--c1)) padding-box,#f7ebbd border-box;color:#fff;text-shadow:0 1px 3px #000a}
 #pill::after{background:var(--c2)}
 body.intro #head :is(.week button,#clock,#pill,#snd,#b3){animation:dropin .5s var(--spring) backwards,ring 5s linear infinite;animation-delay:calc(var(--n,0)*55ms),0s}
 @keyframes dropin{from{opacity:0;transform:translateY(-16px) scale(.6)}}
@@ -298,7 +298,7 @@ body.intro #head :is(.week button,#clock,#pill,#snd,#b3){animation:dropin .5s va
 #tunes button[aria-pressed=true]{background:var(--c2);color:#17261c}
 #tunes button:nth-child(2){animation-delay:45ms}#tunes button:nth-child(3){animation-delay:90ms}#tunes button:nth-child(4){animation-delay:135ms}#tunes button:nth-child(5){animation-delay:180ms}#tunes button:nth-child(6){animation-delay:225ms}#tunes button:nth-child(n+7){animation-delay:270ms}
 /* panels */
-:is(#top,#hours,#cal,#yard) :is(button,input,select,.ev>*){background:#efe8fbf0;color:#17261c}
+:is(#top,#hours,#cal,#yard) :is(button,input,select,.ev>*){background:#fff3dcf0;color:#17261c}
 :is(#top,#hours,#cal,#yard) button[aria-pressed=true],#cal #calgrid button[aria-pressed=true]{background:var(--c1);color:#fff;box-shadow:0 0 12px color-mix(in srgb,var(--c2) 80%,transparent)}
 #cal .ev .del.sure{background:#c0262d;color:#fff}
 :is(#top,#cal,#yard) .grip::after{background:var(--c2)}
@@ -2939,27 +2939,31 @@ document.head.append(css);
 #crewbox .ebg .w1{opacity:.85}#crewbox .ebg .w2{opacity:.8}#crewbox .ebg .w3{display:none}
 #crewbox .ebg svg{height:62%}
 #crew button{text-shadow:0 1px 2px #000,0 0 4px #000a}
-:root:root{--c1:#4f8a5b;--c2:#e3d4ff;--c3:#2f5a3c;--c4:#1b2a20;--glass:#eef1eecc;--glass2:#eef1eeee;--ink:#17261c;--chip:#ffffff94;--edge:#ffffffb0}
+:root:root{--c1:#4f8a5b;--c2:#f7ebbd;--c3:#2f5a3c;--c4:#1b2a20;--glass:#eef1eecc;--glass2:#eef1eeee;--ink:#17261c;--chip:#ffffff94;--edge:#ffffffb0}
 :root body.night{--glass:#232b26cc;--glass2:#232b26ee;--ink:#eef4ef;--chip:#ffffff1f;--edge:#ffffff33}
 </style>
 <style>
 /* talking bubble + flowing voice waves */
-#dock{--c1:#8a68c8;--c2:#cdb4fa;--c3:#24573d;--c4:#102a1e}
-#orb .b1{background:conic-gradient(#2f6b4a,#cdb4fa,#8a68c8,#a886e0,#2f6b4a);filter:blur(5px);animation-duration:7s}
-#orb .b2{background:radial-gradient(circle at 30% 30%,#cdb4fa 0,#cdb4fa99 18%,transparent 44%)}
-#orb .b3{background:radial-gradient(circle at 70% 72%,#a886e0 0,#a886e099 18%,transparent 44%)}
-#orb .o::after{background:radial-gradient(circle,#102a1e66,transparent 72%)}
+#dock{--c1:#3b7fc4;--c2:#f1dc8e;--c3:#1f4e79;--c4:#12304f}
+#orb .b1{background:conic-gradient(#3b7fc4,#f1dc8e,#3b7fc4,#8fbf8a,#3b7fc4);filter:blur(5px);animation-duration:7s}
+#orb .b2{background:radial-gradient(circle at 30% 30%,#f1dc8e 0,#f1dc8e99 18%,transparent 44%)}
+#orb .b3{background:radial-gradient(circle at 70% 72%,#8fbf8a 0,#8fbf8a99 18%,transparent 44%)}
+#orb .o::after{background:radial-gradient(circle,#12304f66,transparent 72%)}
 #orb .o,#orb .rim{animation:talk 3.2s ease-in-out infinite}
 @keyframes talk{25%{border-radius:47% 53% 50% 50%/52% 48% 52% 48%;scale:1.05}50%{scale:.98}75%{border-radius:53% 47% 48% 52%/47% 53% 47% 53%;scale:1.03}}
 #orb .o{clip-path:none}
-#orb .sp{filter:drop-shadow(0 1px 2px #06140d)}
-#crewbox>.ebg{background:linear-gradient(#0b1f16,#102a1e)}
+#orb .sp{filter:drop-shadow(0 1px 2px #06121f)}
+#crewbox>.ebg{background:linear-gradient(#0c213a,#12304f)}
 .ebg svg{bottom:-2px}.ebg svg path{filter:blur(2.5px)}
 #crewbox .ebg .w1{opacity:.8;animation-duration:7s!important}#crewbox .ebg .w2{opacity:.65;animation-duration:10s!important}#crewbox .ebg .w3{opacity:.6;animation-duration:5s!important}
-#crewbox .ebg .w1 path{fill:#2f6b4a}#crewbox .ebg .w2 path{fill:#cdb4fa}#crewbox .ebg .w3 path{fill:#8a68c8}
+#crewbox .ebg .w1 path{fill:#3b7fc4}#crewbox .ebg .w2 path{fill:#f1dc8e}#crewbox .ebg .w3 path{fill:#3b7fc4}
 @media (prefers-reduced-motion:reduce){#orb .o,#orb .rim{animation:none}}
-:root:root{--c1:#8a68c8;--c2:#cdb4fa;--c3:#24573d;--c4:#102a1e;--glass:#efe8fbdd;--glass2:#efe8fbf2;--ink:#102a1e;--chip:#ffffffa0;--edge:#cdb4fa}
-:root body.night{--glass:#173426dd;--glass2:#173426f2;--ink:#f1ebff;--chip:#cdb4fa26;--edge:#cdb4fa66}
+:root:root{--c1:#3b7fc4;--c2:#f1dc8e;--c3:#1f4e79;--c4:#12304f;--glass:#fff3dcdd;--glass2:#fff3dcf2;--ink:#12304f;--chip:#ffffffa0;--edge:#f1dc8e}
+:root body.night{--glass:#17395cdd;--glass2:#17395cf2;--ink:#fff6e4;--chip:#f1dc8e26;--edge:#f1dc8e66}
+#crewbox .ebg .w2 path{fill:#8fbf8a}
+#orb .b1{background:conic-gradient(#12304f,#3b7fc4,#1f4e79,#8fbf8a,#12304f)}
+#orb .b2{background:radial-gradient(circle at 30% 30%,#3b7fc4 0,#3b7fc499 18%,transparent 44%)}
+#orb .b3{background:radial-gradient(circle at 70% 72%,#f1dc8e88 0,transparent 40%)}
 </style>
 </body>
 </html>
