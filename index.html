@@ -2759,7 +2759,7 @@ function makeLoader(){
 }
 function dress(box){
  const d=box.querySelector(".depth"),was=style.barn,css=getComputedStyle(document.documentElement),p=n=>css.getPropertyValue("--p"+n).trim();
- const th={...was,walls:p(2)||"#c2453c",roof:shade(p(1)||"#2f7a4a",-20),trim:p(3)||"#f2d675"};
+ const th={...was};
  let pic;style.barn=th;try{pic=canvas(1320,1080,()=>{x.setTransform(3,0,0,3,660,930);x.translate(0,-64);barn(0)})}finally{style.barn=was}
  const add=(el,w,h,t,bg)=>{el.style.cssText=`width:${w}px;height:${h}px;transform:${t};${bg||""}`;d.append(el)};
  const face=()=>{const c=document.createElement("canvas");c.width=1320;c.height=1080;c.getContext("2d").drawImage(pic,0,0);return c};
@@ -3011,7 +3011,7 @@ tray.append($("b3"),$("snd"),$("bell"));$("head").append(more,tray);
 const set=o=>{tray.classList.toggle("open",o);more.setAttribute("aria-expanded",o);if(!o)$("tunes").hidden=true};
 more.onclick=()=>set(!tray.classList.contains("open"));
 addEventListener("pointerdown",e=>{if(![tray,more,$("tunes"),$("bellbox")].some(n=>n.contains(e.target)))set(false)});
-const beside=(m,b)=>{const r=b.getBoundingClientRect();m.style.left="auto";m.style.right=innerWidth-r.left+8+"px";m.style.top=Math.max(8,r.top-6)+"px"};
+const beside=(m,b)=>{const r=b.getBoundingClientRect();m.style.left="auto";m.style.right="8px";m.style.top=r.bottom+14+"px"};
 $("snd").addEventListener("click",()=>{if(!$("tunes").hidden)beside($("tunes"),$("snd"))});
 $("bell").addEventListener("click",()=>beside($("bellbox"),$("bell")));
 for(const[b,d]of[["clock","cal"],["pill","top"]])$(b).addEventListener("click",()=>{const r=$(b).getBoundingClientRect(),s=$(d).style;s.setProperty("--from",r.bottom+8+"px");s.setProperty("--fx",r.left+r.width/2-8+"px")},true);
@@ -3142,6 +3142,24 @@ body:has(#top[open]) :is(#pill,#next),body:has(#cal[open]) #clock{visibility:hid
 @starting-style{
 #top#top#top#top#top#top[open]{clip-path:inset(0 calc(100% - var(--bw,120px)) calc(100% - var(--bh,58px)) 0 round 18px)}
 #cal#cal#cal#cal#cal#cal#cal[open]{clip-path:inset(0 calc(100% - var(--ox,0px) - var(--bw,120px) - 6px) calc(100% - var(--bh,54px) - 6px) var(--ox,0px) round 18px)}}
+</style>
+<style>
+#head#head#head#head#head#head#head #clock{max-width:134px}
+/* wide enough screens: everything on the top row */
+@media (min-width:640px){
+#head#head#head#head#head#head#head{grid-template-columns:124px 134px minmax(0,1fr) 44px;grid-template-rows:74px}
+#head#head#head#head#head#head#head #nav{grid-area:1/1}
+#head#head#head#head#head#head#head #clock{grid-area:1/2;margin-left:-4px;height:74px}
+#head#head#head#head#head#head#head #pill,#head#head#head#head#head#head#head #next{height:74px}
+#head#head#head#head#head#head#head .week{grid-area:1/3;width:100%;grid-template-columns:repeat(7,minmax(0,44px));justify-content:center}
+#head#head#head#head#head#head#head .week button{height:74px;min-height:0;padding:1px 0}
+#head#head#head#head#head#head#head #more{grid-area:1/4}
+}
+/* the menu buttons unroll sideways, like the animal and people bar */
+#head #tray#tray{flex-direction:row;top:0;right:50px;gap:6px;padding:4px;border-radius:30px;border:2px solid var(--p3);background:linear-gradient(color-mix(in srgb,var(--p1) 32%,#000),color-mix(in srgb,var(--p1) 45%,#000));box-shadow:0 0 16px 2px color-mix(in srgb,var(--p1) 60%,transparent);clip-path:inset(-30px -30px -30px -30px round 30px);transition:clip-path 1s var(--flow),opacity .25s,visibility 0s}
+#head #tray#tray:not(.open){clip-path:inset(-30px -30px -30px 100% round 30px);opacity:0;visibility:hidden;transition:clip-path .8s var(--flow),opacity .35s ease .5s,visibility 0s .85s}
+#head #tray#tray.open>button{animation:pop .7s var(--spring) backwards;animation-duration:.7s!important}
+#tray#tray.open>:nth-last-child(2){animation-delay:65ms}#tray#tray.open>:nth-last-child(3){animation-delay:130ms}#tray#tray.open>:nth-last-child(4){animation-delay:195ms}
 </style>
 <script>
 for(const e of["pointerdown","click"])$("clock").addEventListener(e,()=>{const r=$("clock").getBoundingClientRect();if(r.width)$("cal").style.setProperty("--ox",Math.max(0,r.left-Math.max(0,(innerWidth-460)/2-6))+"px")},true);
