@@ -3201,6 +3201,17 @@ for(const e of["pointerdown","click"])$("clock").addEventListener(e,()=>{const r
 #head button,#why,#tunes,#top,#hours,#cal,#yard{animation-timing-function:steps(90)}
 </style>
 <style>
+/* character menu lives bottom left and unrolls to the right */
+#dock#dock{left:12px;right:auto}
+#dock#dock #crewbox{left:0;right:auto;transform-origin:34px 50%;clip-path:inset(-40px 100% -40px -40px round 37px)}
+#dock#dock.open #crewbox{clip-path:inset(-40px -40px -40px -40px round 37px)}
+#dock#dock #crew{left:76px;right:10px}
+#dock#dock.open #crew button{animation-delay:calc(180ms + var(--i)*65ms)}
+@keyframes pop{from{opacity:0;transform:translateX(-34px) scale(.6)}}
+/* the menu buttons at the top keep their own drop animation */
+body.lite #dock#dock.open #crew button{animation:none}
+</style>
+<style>
 body.lite *,body.lite *::before,body.lite *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;filter:none!important}
 #tray#tray.open>:nth-child(5){animation-delay:260ms}
 #head#head #tray>#litebtn{border-radius:50%;font-size:20px;padding:0}
