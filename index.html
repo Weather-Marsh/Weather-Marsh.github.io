@@ -2384,13 +2384,7 @@ function evRow(item,day,showDate){
  edit.setAttribute("aria-label","Edit "+item.title);
  const del=el("button","🗑",{className:"del",onclick:()=>{if(!del.classList.contains("sure")){del.classList.add("sure");del.textContent=item.repeat?"Delete all?":"Delete?";setTimeout(()=>{del.classList.remove("sure");del.textContent="🗑"},3000);return}events=events.filter(e=>e.id!==item.id);if(editId===item.id)resetForm();saveCal()}});
  del.setAttribute("aria-label","Delete "+item.title);
- const d8=d=>iso(d).replace(/-/g,""),hm=d=>String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+"00";
- const from=item.time?new Date(item.date+"T"+item.time):fromIso(item.date),to=new Date(from);item.time?to.setHours(to.getHours()+1):to.setDate(to.getDate()+1);
- const q=new URLSearchParams({action:"TEMPLATE",text:item.title,dates:item.time?d8(from)+"T"+hm(from)+"/"+d8(to)+"T"+hm(to):d8(from)+"/"+d8(to)});
- if(item.repeat)q.set("recur","RRULE:FREQ="+item.repeat.toUpperCase());
- const g=el("a","📲 Google",{className:"gcal",href:"https://calendar.google.com/calendar/render?"+q,target:"_blank",rel:"noopener"});
- g.setAttribute("aria-label","Add "+item.title+" to Google Calendar");
- row.append(edit,g,del);return row;
+ row.append(edit,del);return row;
 }
 function drawCal(slide){
  const[y,m]=calMonth.split("-").map(Number),first=new Date(y,m-1,1),today=today_();
@@ -2420,9 +2414,17 @@ $("calprev").onclick=()=>stepMonth(-1);$("calnext").onclick=()=>stepMonth(1);
 $("caltitle").onclick=()=>{const way=today_().slice(0,7)>calMonth?1:-1,other=today_().slice(0,7)!==calMonth;calSel=today_();calMonth=calSel.slice(0,7);if(!editId)$("evdate").value=calSel;drawCal(other?way:0)};
 {let at=null;const g=$("calgrid");g.addEventListener("pointerdown",e=>at=[e.clientX,e.clientY]);g.addEventListener("pointerup",e=>{if(at){const dx=e.clientX-at[0],dy=e.clientY-at[1];if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))stepMonth(dx<0?1:-1)}at=null});g.addEventListener("pointercancel",()=>at=null)}
 $("evcancel").onclick=resetForm;
+function openGoogle({title,date,time,repeat}){
+ const f=d=>iso(d).replace(/-/g,""),hm=d=>String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+"00";
+ const from=time?new Date(date+"T"+time):fromIso(date),to=new Date(from);time?to.setHours(to.getHours()+1):to.setDate(to.getDate()+1);
+ const q=new URLSearchParams({action:"TEMPLATE",text:title,dates:time?f(from)+"T"+hm(from)+"/"+f(to)+"T"+hm(to):f(from)+"/"+f(to)});
+ if(repeat)q.set("recur","RRULE:FREQ="+repeat.toUpperCase());
+ window.open("https://calendar.google.com/calendar/render?"+q,"_blank","noopener");
+}
 $("calform").onsubmit=e=>{
  e.preventDefault();const title=$("evtitle").value.trim(),date=$("evdate").value;if(!title||!date)return;
  const item={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,date,time:$("evtime").value,repeat:$("evrepeat").value};
+ if(!editId)openGoogle(item);
  events=[...events.filter(x=>x.id!==item.id),item];calSel=date;calMonth=date.slice(0,7);resetForm();document.activeElement.blur();saveCal();toast("Saved to "+longDay(date));
 };
 $("clock").onclick=()=>{calSel=today_();calMonth=calSel.slice(0,7);resetForm();drawCal();const d=$("cal");if(!d.open){d.showModal();document.activeElement.blur();d.scrollTop=0}};
@@ -3239,47 +3241,11 @@ if(SLOW)apply();else b.setAttribute("aria-pressed",false);
 #cal #phonecal{display:block;width:100%;min-height:44px;margin:10px 0 0;border:0;border-radius:14px;font:700 15px system-ui,sans-serif;background:#fff3dc;color:#17261c}
 </style>
 <script>
-// ---------- send farm events to the phone's own calendar app (.ics file, one way) ----------
-(()=>{
-const btn=el("button","📲 Add to phone calendar",{id:"phonecal",type:"button"});
-$("calform").after(btn);
-const gb=el("button","📲 Save + add to Google",{id:"gcalnew",type:"button"});
-$("calform").after(gb);
-gb.onclick=()=>{
- const title=$("evtitle").value.trim(),date=$("evdate").value,time=$("evtime").value,rep=$("evrepeat").value;
- if(!title||!date)return toast("Type an event and pick a date first.");
- const f=d=>iso(d).replace(/-/g,""),hm=d=>String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+"00";
- const from=time?new Date(date+"T"+time):fromIso(date),to=new Date(from);time?to.setHours(to.getHours()+1):to.setDate(to.getDate()+1);
- const q=new URLSearchParams({action:"TEMPLATE",text:title,dates:time?f(from)+"T"+hm(from)+"/"+f(to)+"T"+hm(to):f(from)+"/"+f(to)});
- if(rep)q.set("recur","RRULE:FREQ="+rep.toUpperCase());
- window.open("https://calendar.google.com/calendar/render?"+q,"_blank","noopener");
- $("calform").requestSubmit();
-};
-const text=v=>v.replace(/[\\;,]/g,"\\$&").replace(/\n/g,"\\n"),pad=n=>String(n).padStart(2,"0");
-const stamp=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(d.getHours())+pad(d.getMinutes())+"00";
-function entry(e){
- const day=e.date.replace(/-/g,""),now=new Date().toISOString().replace(/[-:]|\.\d+/g,""),out=["BEGIN:VEVENT","UID:"+e.id+"@farm-app","DTSTAMP:"+now,"SEQUENCE:"+Math.floor(Date.now()/1000),"SUMMARY:"+text(e.title)];
- if(e.time){const a=new Date(e.date+"T"+e.time);out.push("DTSTART:"+stamp(a),"DTEND:"+stamp(new Date(+a+36e5)))}
- else{const next=fromIso(e.date);next.setDate(next.getDate()+1);out.push("DTSTART;VALUE=DATE:"+day,"DTEND;VALUE=DATE:"+iso(next).replace(/-/g,""))}
- if(e.repeat)out.push("RRULE:FREQ="+e.repeat.toUpperCase());
- out.push("END:VEVENT");return out;
-}
-btn.onclick=()=>{
- const live=events.filter(e=>e.repeat||e.date>=today()),fresh=live.filter(e=>!e.sent),send=fresh.length?fresh:live;
- if(!send.length)return toast("Add an event first.");
- const file=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Farm app//EN",...send.flatMap(entry),"END:VCALENDAR",""].join("\r\n");
- const link=el("a","",{href:URL.createObjectURL(new Blob([file],{type:"text/calendar"})),download:"farm-events.ics"});
- $("cal").append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
- for(const e of send)e.sent=true;write("farmCal",events);
-};
-})();
 </script>
 <style>
 /* music choices at half width: icon on top, name wrapped underneath */
 #tunes#tunes#tunes button{flex:0 0 66px;width:66px;min-width:0;padding:5px 2px;white-space:normal;font-size:11px;line-height:1.15;text-align:center}
 #tunes#tunes#tunes button::first-letter{font-size:20px}
 </style>
-<style>#cal .ev .gcal{flex:none;align-self:center;padding:6px 8px;border:1px solid currentColor;border-radius:8px;font-size:12px;color:inherit;text-decoration:none;white-space:nowrap}</style>
-<style>#gcalnew{display:block;width:100%;margin:8px 0;padding:10px;border-radius:10px;border:1px solid #1a73e8;background:#1a73e8;color:#fff;font:inherit;font-weight:700}</style>
 </body>
 </html>
