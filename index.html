@@ -2383,7 +2383,14 @@ function evRow(item,day,showDate){
  const edit=el("button",text,{onclick:()=>{editId=item.id;$("evtitle").value=item.title;$("evdate").value=item.date;$("evtime").value=item.time;$("evrepeat").value=item.repeat;$("evsave").textContent="Save";$("evcancel").hidden=false;$("calform").scrollIntoView({behavior:"smooth",block:"nearest"});$("evtitle").focus()}});
  edit.setAttribute("aria-label","Edit "+item.title);
  const del=el("button","🗑",{className:"del",onclick:()=>{if(!del.classList.contains("sure")){del.classList.add("sure");del.textContent=item.repeat?"Delete all?":"Delete?";setTimeout(()=>{del.classList.remove("sure");del.textContent="🗑"},3000);return}events=events.filter(e=>e.id!==item.id);if(editId===item.id)resetForm();saveCal()}});
- del.setAttribute("aria-label","Delete "+item.title);row.append(edit,del);return row;
+ del.setAttribute("aria-label","Delete "+item.title);
+ const d8=d=>iso(d).replace(/-/g,""),hm=d=>String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+"00";
+ const from=item.time?new Date(item.date+"T"+item.time):fromIso(item.date),to=new Date(from);item.time?to.setHours(to.getHours()+1):to.setDate(to.getDate()+1);
+ const q=new URLSearchParams({action:"TEMPLATE",text:item.title,dates:item.time?d8(from)+"T"+hm(from)+"/"+d8(to)+"T"+hm(to):d8(from)+"/"+d8(to)});
+ if(item.repeat)q.set("recur","RRULE:FREQ="+item.repeat.toUpperCase());
+ const g=el("a","📲 Google",{className:"gcal",href:"https://calendar.google.com/calendar/render?"+q,target:"_blank",rel:"noopener"});
+ g.setAttribute("aria-label","Add "+item.title+" to Google Calendar");
+ row.append(edit,g,del);return row;
 }
 function drawCal(slide){
  const[y,m]=calMonth.split("-").map(Number),first=new Date(y,m-1,1),today=today_();
@@ -3236,6 +3243,18 @@ if(SLOW)apply();else b.setAttribute("aria-pressed",false);
 (()=>{
 const btn=el("button","📲 Add to phone calendar",{id:"phonecal",type:"button"});
 $("calform").after(btn);
+const gb=el("button","📲 Save + add to Google",{id:"gcalnew",type:"button"});
+$("calform").after(gb);
+gb.onclick=()=>{
+ const title=$("evtitle").value.trim(),date=$("evdate").value,time=$("evtime").value,rep=$("evrepeat").value;
+ if(!title||!date)return toast("Type an event and pick a date first.");
+ const f=d=>iso(d).replace(/-/g,""),hm=d=>String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+"00";
+ const from=time?new Date(date+"T"+time):fromIso(date),to=new Date(from);time?to.setHours(to.getHours()+1):to.setDate(to.getDate()+1);
+ const q=new URLSearchParams({action:"TEMPLATE",text:title,dates:time?f(from)+"T"+hm(from)+"/"+f(to)+"T"+hm(to):f(from)+"/"+f(to)});
+ if(rep)q.set("recur","RRULE:FREQ="+rep.toUpperCase());
+ window.open("https://calendar.google.com/calendar/render?"+q,"_blank","noopener");
+ $("calform").requestSubmit();
+};
 const text=v=>v.replace(/[\\;,]/g,"\\$&").replace(/\n/g,"\\n"),pad=n=>String(n).padStart(2,"0");
 const stamp=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(d.getHours())+pad(d.getMinutes())+"00";
 function entry(e){
@@ -3260,5 +3279,7 @@ btn.onclick=()=>{
 #tunes#tunes#tunes button{flex:0 0 66px;width:66px;min-width:0;padding:5px 2px;white-space:normal;font-size:11px;line-height:1.15;text-align:center}
 #tunes#tunes#tunes button::first-letter{font-size:20px}
 </style>
+<style>#cal .ev .gcal{flex:none;align-self:center;padding:6px 8px;border:1px solid currentColor;border-radius:8px;font-size:12px;color:inherit;text-decoration:none;white-space:nowrap}</style>
+<style>#gcalnew{display:block;width:100%;margin:8px 0;padding:10px;border-radius:10px;border:1px solid #1a73e8;background:#1a73e8;color:#fff;font:inherit;font-weight:700}</style>
 </body>
 </html>
