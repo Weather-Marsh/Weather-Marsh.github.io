@@ -378,7 +378,9 @@ button,input,select{transition:transform .5s var(--spring),background-color .6s,
 </dialog>
 <script>
 const DX=80; // where the driveway runs
-const LITE=matchMedia("(pointer:coarse)").matches,MAXR=LITE?1.5:2;
+const LITE=matchMedia("(pointer:coarse)").matches,FULLR=LITE?1.5:2;
+let SLOW=false;try{SLOW=localStorage.getItem("farmLite")==="1"}catch(e){}
+let MAXR=SLOW?1:FULLR;
 if(LITE)document.documentElement.classList.add("lite");
 const $=id=>document.getElementById(id),cv=$("c");let x=cv.getContext("2d",{alpha:false});
 let W,H,G,dpr,sky="clear",day=true,t=0,ready=false;
@@ -1120,12 +1122,12 @@ function scene(now=0){
  t+=S;if(descent)descentStep();else if(z<1)lookAt(kept,0);
  const base=Math.min(MAXR,devicePixelRatio||1),camera=()=>x.setTransform(base*z,0,0,base*z,-vx*base*z,-vy*base*z),screen=()=>x.setTransform(base,0,0,base,0,0);
  if(z<1)screen();else camera();
- const dull=sky!=="clear"&&sky!=="partly",snow=sky==="snow",storm=sky==="storm",key=[sky,day,glow,season,heavy,feel(),frozen(),W,H,G,JSON.stringify(style)].join();
+ const dull=sky!=="clear"&&sky!=="partly",snow=sky==="snow",storm=sky==="storm",key=[sky,day,glow,season,heavy,feel(),frozen(),W,H,G,JSON.stringify(style),MAXR].join();
  folk.forEach(f=>{move(f);live(f)});ambient();if(gust>0)gust-=S;
  if(follow&&!down&&z>=1&&!follow.inside)cam=clamp(cam+(follow.x*u-W/2-cam)*.08);
- paint(bg,[key,arc,moonAge.toFixed(2),Math.round(cam/3)].join(),W,H,()=>backdrop(dull,snow,storm));
- x.drawImage(bg.c,0,0,W,H);skylife(dull);
- const n={clear:1,partly:4}[sky]||9,cl=cloud(storm?"80,86,100":!day?"100,110,140":dull?"222,226,232":"255,255,255");
+ paint(bg,[key,arc,moonAge.toFixed(2),Math.round(cam/3),MAXR].join(),W,H,()=>backdrop(dull,snow,storm));
+ x.drawImage(bg.c,0,0,W,H);if(!SLOW)skylife(dull);
+ const n=SLOW?(sky==="clear"?0:2):{clear:1,partly:4}[sky]||9,cl=cloud(storm?"80,86,100":!day?"100,110,140":dull?"222,226,232":"255,255,255");
  for(let i=0;i<n;i++)x.drawImage(cl,(i*(W+200)/n+t*(.04+wind*.012+(gust>0?.5:0))*(1+i%3))%(W+260)-230,H*.1+i%3*38-65,220,130);
  paint(land,key,WW*u,(D+TOP)*u+30,()=>scenery(snow));
  if(z<1){
@@ -1140,7 +1142,7 @@ function scene(now=0){
  if(!frozen()){x.save();x.translate(L.x,L.y);x.scale(1,L.ry/L.rx);puff(-L.rx*.35,-L.rx*.25,L.rx*.55,day?"220,240,255":"150,170,230",.4);puff(L.rx*.4,L.rx*.3,L.rx*.4,"10,40,60",.25);x.restore()}
  for(let i=0;i<34;i++){const q=(i<17?2.5:-.6)+(i%17)*.07,a=L.x+Math.cos(q)*(L.rx+6),b=L.y+Math.sin(q)*(L.ry+4),h=16+i*13%20,w=Math.sin(t/22+i)*2.5;line(sky==="snow"?"#8d8a6a":"#4e7a34",1.6,a,b,a+w*.4,b-h*.6,a+w,b-h);if(i%3===0)line("#6b4226",4,a+w,b-h,a+w*1.1,b-h-7)}
  if(day&&(sky==="clear"||sky==="partly"))for(let i=0;i<3;i++){x.save();x.translate((i*WW/3+t*(.25+wind*.02))%(WW+400)-200,90+i*70);x.scale(1,.28);puff(0,0,190,"10,30,50",sky==="partly"?.2:.11);x.restore()}
- living();visitors();festive();fireworks();
+ if(!SLOW){living();visitors();festive();fireworks()}
  drive();drawGate();
  const out=folk.filter(f=>!f.inside&&!f.driving).sort((a,b)=>a.y-b.y);let parked=false;
  for(const f of out){if(f.k==="koi"||f.riding||swimming(f))continue;const r=f.k==="chicken"?20:f.k==="cat"?28:40;x.save();x.translate(f.x-(day?r*.3:0),f.y+1);x.scale(1,.24);puff(0,0,r*1.25,"0,0,0",day&&!["rain","storm","cloudy","fog"].includes(sky)?.45:.25);x.restore()}
@@ -1149,13 +1151,13 @@ function scene(now=0){
  if(holding){const p=Math.min(1,(performance.now()-holding.at)/(holding.len||700)),n=1/(u*z);x.lineCap="round";
   for(const[c,to]of[["#ffffffcc",1],["#3f6f4a",p]]){x.strokeStyle=c;x.lineWidth=6*n;x.beginPath();x.arc(holding.a,holding.b,34*n,-1.57,-1.57+6.283*to);x.stroke()}}
  x.restore();if(z<1)screen();
- x.save();screen();
+ if(!SLOW){x.save();screen();
  const mist=day?"235,244,255":"70,90,140";box(0,G-90,W,80,fade(G-90,G-10,`rgba(${mist},0)`,`rgba(${mist},.08)`));box(0,G-10,W,80,fade(G-10,G+70,`rgba(${mist},.08)`,`rgba(${mist},0)`));
  if(day&&(sky==="clear"||sky==="partly")){if(!LITE){x.globalCompositeOperation="soft-light";puff(W*.85,H*.05,Math.max(W,H)*.9,"255,205,120",.6);x.globalCompositeOperation="source-over"}puff(W*.85,H*.07,60,"255,250,220",.28)}
- const v=x.createRadialGradient(W/2,H*.55,Math.min(W,H)*.35,W/2,H*.55,Math.hypot(W,H)*.65);v.addColorStop(0,"#0000");v.addColorStop(1,"#08102855");box(0,0,W,H,v);x.restore();
+ const v=x.createRadialGradient(W/2,H*.55,Math.min(W,H)*.35,W/2,H*.55,Math.hypot(W,H)*.65);v.addColorStop(0,"#0000");v.addColorStop(1,"#08102855");box(0,0,W,H,v);x.restore()}
  x.save();screen();if(!day){box(0,G-150,W,H,fade(G-150,G,"#0a103400","#0a10344d"));if(!snow&&season==="summer")for(let i=0;i<10;i++)puff((i*131+Math.sin(t/60+i)*30)%W,G+Math.cos(t/45+i*2)*40,7,"255,240,120",.5+.5*Math.sin(t/20+i))}x.restore();
- if(snow)for(const d of drops){d.y=(d.y+d.s*.0018*S)%1;puff((d.x*W+Math.sin(t/35+d.s*9)*14+t*wind*.05*d.s)%W,d.y*H,d.s*4,"255,255,255",1)}
- else if(sky==="rain"||storm){x.strokeStyle="rgba(190,215,240,.65)";x.lineWidth=1.3;x.beginPath();const long=.55+.45*heavy;for(const d of drops.slice(0,Math.round(90*heavy))){d.y=(d.y+d.s*.018*S*(.7+.3*heavy))%1;const a=d.x*W,b=d.y*H,l=2+wind*.35;x.moveTo(a,b);x.lineTo(a-l*d.s*long,b+18*d.s*long)}x.stroke()}
+ if(snow)for(const d of drops.slice(0,SLOW?40:drops.length)){d.y=(d.y+d.s*.0018*S)%1;puff((d.x*W+Math.sin(t/35+d.s*9)*14+t*wind*.05*d.s)%W,d.y*H,d.s*4,"255,255,255",1)}
+ else if(sky==="rain"||storm){x.strokeStyle="rgba(190,215,240,.65)";x.lineWidth=1.3;x.beginPath();const long=.55+.45*heavy;for(const d of drops.slice(0,Math.round((SLOW?30:90)*heavy))){d.y=(d.y+d.s*.018*S*(.7+.3*heavy))%1;const a=d.x*W,b=d.y*H,l=2+wind*.35;x.moveTo(a,b);x.lineTo(a-l*d.s*long,b+18*d.s*long)}x.stroke()}
  if(sky==="fog")box(0,0,W,H,fade(0,H,"#dfe4e877","#dfe4e8cc"));
  if(flash>0)flash-=S;
  if(storm&&flash>0)box(0,0,W,H,"#fff4");
@@ -1170,7 +1172,7 @@ const fx=[],TREES=[[372,42,1.1],[-45,52,1.3],[.4,30,.8],[.63,26,.7]];
 const treeAt=([a,y,s])=>[a<0?WW+a:a<1?WW*a:a,y,s];
 const groundUnder=p=>{if(/ripple|print|bloom/.test(p.type))return p.y;let g=p.y,near=70;for(const f of folk){const d=Math.abs(f.x-p.x);if(d<near&&p.y<=f.y+20&&p.y>f.y-150){near=d;g=f.y}}return g};
 // the things someone asked for are never dropped, however busy the weather is
-const add=p=>{if(fx.length<160||/coin|toss|icon/.test(p.type))fx.push(Object.assign({life:60,age:0,vx:0,vy:0,g:groundUnder(p)},p))};
+const add=p=>{if(fx.length<(SLOW?30:160)||/coin|toss|icon/.test(p.type))fx.push(Object.assign({life:60,age:0,vx:0,vy:0,g:groundUnder(p)},p))};
 const burst=(type,a,b,n,spread=30,up=1)=>{for(let i=0;i<n;i++)add({type,x:a+rnd(-spread,spread),y:b+rnd(-spread/2,spread/2),vx:rnd(-1,1),vy:-rnd(.2,1.4)*up,life:rnd(40,90),c:["#ff6f91","#ffd23f","#fff","#b98cf0"][i%4]})};
 const cold=()=>temp<40;
 const frozen=()=>temp<=32;
@@ -3193,6 +3195,24 @@ body:has(#top[open]) :is(#pill,#next),body:has(#cal[open]) #clock{visibility:hid
 </style>
 <script>
 for(const e of["pointerdown","click"])$("clock").addEventListener(e,()=>{const r=$("clock").getBoundingClientRect();if(r.width)$("cal").style.setProperty("--ox",Math.max(0,r.left-Math.max(0,(innerWidth-460)/2-6))+"px")},true);
+</script>
+<style>
+/* the slow turning borders redraw a few times a second, not every frame */
+#head button,#why,#tunes,#top,#hours,#cal,#yard{animation-timing-function:steps(90)}
+</style>
+<style>
+body.lite *,body.lite *::before,body.lite *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;filter:none!important}
+#tray#tray.open>:nth-child(5){animation-delay:260ms}
+#head#head #tray>#litebtn{border-radius:50%;font-size:20px;padding:0}
+body.lite #head#head #tray>#litebtn[aria-pressed=true]{background:var(--p2);color:#fff}
+</style>
+<script>
+(()=>{
+const b=el("button","🐢",{id:"litebtn"});b.setAttribute("aria-label","Lite mode: fewer effects, runs smoother");$("tray").append(b);
+const apply=()=>{document.body.classList.toggle("lite",SLOW);b.setAttribute("aria-pressed",SLOW);MAXR=SLOW?1:FULLR;fx.length=0;size();zoomAt(z)};
+b.onclick=()=>{SLOW=!SLOW;try{localStorage.setItem("farmLite",SLOW?"1":"0")}catch(e){}apply();toast(SLOW?"Lite mode on: fewer effects, smoother running":"Lite mode off")};
+if(SLOW)apply();else b.setAttribute("aria-pressed",false);
+})();
 </script>
 </body>
 </html>
