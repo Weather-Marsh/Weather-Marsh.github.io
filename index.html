@@ -3175,6 +3175,16 @@ body:has(#top[open]) :is(#pill,#next),body:has(#cal[open]) #clock{visibility:hid
 @starting-style{#cal#cal#cal#cal#cal#cal#cal#cal[open]{clip-path:inset(0 calc(100% - var(--bw,134px)) calc(100% - var(--bh,74px)) 0 round 18px)}}
 }
 </style>
+<style>
+/* slimmer top row, lifted a little; the menu button stays put */
+@media (min-width:640px){
+#head#head#head#head#head#head#head#head{grid-template-rows:64px}
+#head#head#head#head#head#head#head#head #pill,#head#head#head#head#head#head#head#head #next,#head#head#head#head#head#head#head#head #clock,#head#head#head#head#head#head#head#head .week button{height:64px;min-height:0}
+#head#head#head#head#head#head#head#head .week button{padding:0;line-height:1.08}
+#head#head#head#head#head#head#head#head .week small{line-height:1.08}
+#head#head#head#head#head#head#head#head #nav,#head#head#head#head#head#head#head#head #clock,#head#head#head#head#head#head#head#head .week{margin-top:-4px}
+}
+</style>
 <script>
 for(const e of["pointerdown","click"])$("clock").addEventListener(e,()=>{const r=$("clock").getBoundingClientRect();if(r.width)$("cal").style.setProperty("--ox",Math.max(0,r.left-Math.max(0,(innerWidth-460)/2-6))+"px")},true);
 </script>
