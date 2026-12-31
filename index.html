@@ -2419,7 +2419,8 @@ function openGoogle({title,date,time,repeat}){
  const from=time?new Date(date+"T"+time):fromIso(date),to=new Date(from);time?to.setHours(to.getHours()+1):to.setDate(to.getDate()+1);
  const q=new URLSearchParams({action:"TEMPLATE",text:title,dates:time?f(from)+"T"+hm(from)+"/"+f(to)+"T"+hm(to):f(from)+"/"+f(to)});
  if(repeat)q.set("recur","RRULE:FREQ="+repeat.toUpperCase());
- window.open("https://calendar.google.com/calendar/render?"+q,"_blank","noopener");
+ const link=el("a","",{href:"https://calendar.google.com/calendar/render?"+q,target:"_blank",rel:"noopener"});
+ $("cal").append(link);link.click();link.remove();
 }
 $("calform").onsubmit=e=>{
  e.preventDefault();const title=$("evtitle").value.trim(),date=$("evdate").value;if(!title||!date)return;
