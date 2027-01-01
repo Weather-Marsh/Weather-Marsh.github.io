@@ -963,7 +963,7 @@ const split=text=>{const i=text.indexOf(" ");return[text.slice(0,i),text.slice(i
 const funTask=k=>petted(k)?"trick":"extra"; // where the second task was petting, the trick takes its place
 const tasks=k=>["food",funTask(k),"pet"];
 function actions(k){
- const fun=funTask(k),list=[["food",...split(CARE[k].food[1])],fun==="trick"?["trick",...TRICK[k]]:["extra",...split(CARE[k].extra[1])],PEOPLE.includes(k)?["pet","🤗","Hug"]:["pet","✋","Pet"]];
+ const fun=funTask(k),list=[["food",...split(CARE[k].food[1])],fun==="trick"?["trick",...TRICK[k]]:["extra",...split(CARE[k].extra[1])],k==="grandpa"?["pet","🎤","Go to work"]:PEOPLE.includes(k)?["pet","🤗","Hug"]:["pet","✋","Pet"]];
  if(k!=="koi"&&k!=="gator")list.push(["go","👉","Go there"]);
  return list;
 }
@@ -2164,6 +2164,7 @@ function mark(k,what){
 const onFarm=k=>folk.find(o=>o.k===k&&!o.leaving);
 const waitingOn=k=>tasks(k).find(w=>rec(k)[w]!==today()&&!onWay(k,w));
 function doCare(k,what){
+  if(k==="grandpa"&&what==="pet"){talk();mark(k,what);return} // same saved slot as the old hug
  const trip=CARE[k][what]?.[3]==="trip";
  if(!(trip&&car.trip&&car.state!=="wait"))request(k,what); // already on the road: just show it again
  refreshCard();if(trip)film();
@@ -2274,8 +2275,48 @@ function beachScene(w,h){
  words_("Whitefish Point, Michigan",w/2,34,19);words_("Chilly, and just right.",w/2,58,13);
 }
 let reel=0;
+// Pawpaw runs the zoo: each trip to work brings the next animal up on the stone stage
+const TALKS=[["chicken","Emus can’t fly, but they sure can run!","Emu dads sit on the eggs."],
+ ["cow","A tortoise’s shell is part of its skeleton.","It can’t ever climb out of it."],
+ ["sheep","Groundhogs sleep all winter long.","Some folks call them whistle pigs."],
+ ["pig","Warthogs kneel down to eat.","Those tusks are really long teeth."],
+ ["gator","An alligator can grow thousands of teeth.","Lose one, and a new one comes in."]];
+let turn=0;
+function talk(){
+  const d=$("movie"),c=$("reel");try{turn=+localStorage.getItem("farmTalk")||turn}catch(e){}
+  const [k,one,two]=TALKS[turn%TALKS.length];turn++;try{localStorage.setItem("farmTalk",turn)}catch(e){}
+  if(!d.open){d.showModal();document.activeElement.blur()}
+  d.setAttribute("aria-label","Pawpaw’s zoo presentation: "+label(k));
+  cancelAnimationFrame(reel);let start=performance.now();
+  $("skip").hidden=true;$("again").onclick=()=>talk(); // watching again brings out the next animal
+  const step=()=>{
+   if(!d.open)return;reel=requestAnimationFrame(step);
+   const w=c.clientWidth,h=c.clientHeight,r=Math.min(MAXR,devicePixelRatio||1);if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}
+   const e=performance.now()-start,main=x;x=c.getContext("2d");x.setTransform(r,0,0,r,0,0);
+   stageScene(w,h,k,e<4000?["Welcome to the Creature Conservancy!","Meet our friend, the "+label(k).toLowerCase()+"."]:e<8000?[one,two]:["Thank you for coming!","Come see us again."],e);
+   x=main;
+  };step();
+}
+function stageScene(w,h,k,lines,e){
+  const floor=h*.66,s=Math.min(2,w/230,h/230);
+  box(0,0,w,h,"#bfe3f2");box(0,floor-40,w,h,"#7fae5a");
+  for(let i=0;i<8;i++){const a=i*w/7;box(a-4,floor-75,8,45,"#6b4a30");oval(a,floor-85,34,30,i%2?"#4f8a45":"#5f9a4c")}
+  // the stone stage
+  box(w*.04,floor,w*.92,46,"#77736d");
+  for(let row=0;row<2;row++)for(let a=w*.04+(row?18:0),i=0;a<w*.96-8;a+=36,i++)box(a+2,floor+4+row*21,Math.min(32,w*.96-a-4),18,(i+row)%2?"#a39d93":"#8f8a81");
+  box(w*.03,floor-7,w*.94,11,"#c2bcb0");
+  const who=(kind,px,dir,walking)=>{x.save();x.translate(px,floor-3);x.scale(1.25*s,1.25*s);critter({k:kind,n:2,x:0,y:0,dir,wait:walking?0:1,act:""});x.restore()};
+  const enter=Math.min(1,e/1800);
+  who("grandpa",w*.26,1,false);
+  who(k,w*1.15-(w*.45)*enter,-1,enter<1);
+  // the crowd
+  for(let i=0;i<9;i++){const a=(i+.5)*w/9,b=h-14+Math.sin(e/250+i*2)*2;oval(a,b+18,19,17,["#c0503c","#3c6ea5","#d9a23b","#6a8f4e","#8a5a9b"][i%5]);oval(a,b-4,11,11,["#f1c9a5","#c68a64","#8d5a3b"][i%3])}
+  box(8,8,w-16,58,"#fffdf4ee");
+  x.fillStyle="#2a201b";x.textAlign="center";x.textBaseline="middle";x.font="600 14px system-ui,sans-serif";
+  lines.forEach((l,i)=>x.fillText(l,w/2,26+i*22,w-28));
+}
 function film(){
- const d=$("movie"),c=$("reel");if(!d.open){d.showModal();document.activeElement.blur()}
+ const d=$("movie"),c=$("reel");d.setAttribute("aria-label","Pawpaw’s trip up north");if(!d.open){d.showModal();document.activeElement.blur()}
  cancelAnimationFrame(reel);let start=performance.now();
  $("skip").hidden=false;$("skip").onclick=()=>start=performance.now()-(home?11500:4500);$("again").onclick=()=>{start=performance.now();$("skip").hidden=false};
  const step=()=>{
@@ -2383,8 +2424,7 @@ function evRow(item,day,showDate){
  const edit=el("button",text,{onclick:()=>{editId=item.id;$("evtitle").value=item.title;$("evdate").value=item.date;$("evtime").value=item.time;$("evrepeat").value=item.repeat;$("evsave").textContent="Save";$("evcancel").hidden=false;$("calform").scrollIntoView({behavior:"smooth",block:"nearest"});$("evtitle").focus()}});
  edit.setAttribute("aria-label","Edit "+item.title);
  const del=el("button","🗑",{className:"del",onclick:()=>{if(!del.classList.contains("sure")){del.classList.add("sure");del.textContent=item.repeat?"Delete all?":"Delete?";setTimeout(()=>{del.classList.remove("sure");del.textContent="🗑"},3000);return}events=events.filter(e=>e.id!==item.id);if(editId===item.id)resetForm();saveCal()}});
- del.setAttribute("aria-label","Delete "+item.title);
- row.append(edit,del);return row;
+ del.setAttribute("aria-label","Delete "+item.title);row.append(edit,del);return row;
 }
 function drawCal(slide){
  const[y,m]=calMonth.split("-").map(Number),first=new Date(y,m-1,1),today=today_();
@@ -2414,18 +2454,9 @@ $("calprev").onclick=()=>stepMonth(-1);$("calnext").onclick=()=>stepMonth(1);
 $("caltitle").onclick=()=>{const way=today_().slice(0,7)>calMonth?1:-1,other=today_().slice(0,7)!==calMonth;calSel=today_();calMonth=calSel.slice(0,7);if(!editId)$("evdate").value=calSel;drawCal(other?way:0)};
 {let at=null;const g=$("calgrid");g.addEventListener("pointerdown",e=>at=[e.clientX,e.clientY]);g.addEventListener("pointerup",e=>{if(at){const dx=e.clientX-at[0],dy=e.clientY-at[1];if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))stepMonth(dx<0?1:-1)}at=null});g.addEventListener("pointercancel",()=>at=null)}
 $("evcancel").onclick=resetForm;
-function openGoogle({title,date,time,repeat}){
- const f=d=>iso(d).replace(/-/g,""),hm=d=>String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+"00";
- const from=time?new Date(date+"T"+time):fromIso(date),to=new Date(from);time?to.setHours(to.getHours()+1):to.setDate(to.getDate()+1);
- const q=new URLSearchParams({action:"TEMPLATE",text:title,dates:time?f(from)+"T"+hm(from)+"/"+f(to)+"T"+hm(to):f(from)+"/"+f(to)});
- if(repeat)q.set("recur","RRULE:FREQ="+repeat.toUpperCase());
- const link=el("a","",{href:"https://calendar.google.com/calendar/render?"+q,target:"_blank",rel:"noopener"});
- $("cal").append(link);link.click();link.remove();
-}
 $("calform").onsubmit=e=>{
  e.preventDefault();const title=$("evtitle").value.trim(),date=$("evdate").value;if(!title||!date)return;
  const item={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,date,time:$("evtime").value,repeat:$("evrepeat").value};
- if(!editId)openGoogle(item);
  events=[...events.filter(x=>x.id!==item.id),item];calSel=date;calMonth=date.slice(0,7);resetForm();document.activeElement.blur();saveCal();toast("Saved to "+longDay(date));
 };
 $("clock").onclick=()=>{calSel=today_();calMonth=calSel.slice(0,7);resetForm();drawCal();const d=$("cal");if(!d.open){d.showModal();document.activeElement.blur();d.scrollTop=0}};
@@ -3242,6 +3273,28 @@ if(SLOW)apply();else b.setAttribute("aria-pressed",false);
 #cal #phonecal{display:block;width:100%;min-height:44px;margin:10px 0 0;border:0;border-radius:14px;font:700 15px system-ui,sans-serif;background:#fff3dc;color:#17261c}
 </style>
 <script>
+// ---------- send farm events to the phone's own calendar app (.ics file, one way) ----------
+(()=>{
+const btn=el("button","📲 Add to phone calendar",{id:"phonecal",type:"button"});
+$("calform").after(btn);
+const text=v=>v.replace(/[\\;,]/g,"\\$&").replace(/\n/g,"\\n"),pad=n=>String(n).padStart(2,"0");
+const stamp=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(d.getHours())+pad(d.getMinutes())+"00";
+function entry(e){
+ const day=e.date.replace(/-/g,""),now=new Date().toISOString().replace(/[-:]|\.\d+/g,""),out=["BEGIN:VEVENT","UID:"+e.id+"@farm-app","DTSTAMP:"+now,"SEQUENCE:"+Math.floor(Date.now()/1000),"SUMMARY:"+text(e.title)];
+ if(e.time){const a=new Date(e.date+"T"+e.time);out.push("DTSTART:"+stamp(a),"DTEND:"+stamp(new Date(+a+36e5)))}
+ else{const next=fromIso(e.date);next.setDate(next.getDate()+1);out.push("DTSTART;VALUE=DATE:"+day,"DTEND;VALUE=DATE:"+iso(next).replace(/-/g,""))}
+ if(e.repeat)out.push("RRULE:FREQ="+e.repeat.toUpperCase());
+ out.push("END:VEVENT");return out;
+}
+btn.onclick=()=>{
+ const live=events.filter(e=>e.repeat||e.date>=today()),fresh=live.filter(e=>!e.sent),send=fresh.length?fresh:live;
+ if(!send.length)return toast("Add an event first.");
+ const file=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Farm app//EN",...send.flatMap(entry),"END:VCALENDAR",""].join("\r\n");
+ const link=el("a","",{href:URL.createObjectURL(new Blob([file],{type:"text/calendar"})),download:"farm-events.ics"});
+ $("cal").append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+ for(const e of send)e.sent=true;write("farmCal",events);
+};
+})();
 </script>
 <style>
 /* music choices at half width: icon on top, name wrapped underneath */
