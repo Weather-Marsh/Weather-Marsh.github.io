@@ -1489,8 +1489,8 @@ function scene(now=0){
  t+=S;if(descent)descentStep();else if(z<1)lookAt(kept,vy);
  const base=Math.min(MAXR,devicePixelRatio||1),camera=()=>x.setTransform(base*z,0,0,base*z,-vx*base*z,-vy*base*z),screen=()=>x.setTransform(base,0,0,base,0,0);
  if(z<1)screen();else camera();
- // keep the Farmstead picture's look: always a summer night (delete this line to follow real time and season again)
- day=false;season="summer";
+ // always summer scenery; day and night follow the town's sky (or the clock until a town is added)
+ season="summer";
  const dull=sky!=="clear"&&sky!=="partly",snow=sky==="snow",storm=sky==="storm",key=[sky,day,glow,season,heavy,feel(),frozen(),W,H,G,JSON.stringify(style),MAXR].join();
  folk.forEach(f=>{move(f);live(f)});ambient();if(gust>0)gust-=S;
  if(follow&&!down&&z>=1&&!follow.inside)cam=clamp(cam+(follow.x*u-W/2-cam)*.08);
@@ -2233,7 +2233,7 @@ function render(failed){
  if(cur)write("farmPick",pick||sel?{town:id(cur),pick,sel,on:today()}:null);
  const all=towns(),c=cur&&fresh(cur),d=c&&c.d;
  $("prev").hidden=$("next").hidden=all.length<2;
- if(!cur){$("temp").textContent="";$("desc").textContent="📍 Add a town";sky="clear";day=true}
+ if(!cur){$("temp").textContent="";$("desc").textContent="📍 Add a town";sky="clear";const hr=new Date().getHours();day=hr>=7&&hr<19}
  else if(!d){$("temp").textContent="";$("desc").textContent=cur.name+(failed?" · offline":" …")}
  else{
   sky=kind(sel?d.daily.weather_code[sel]:d.current.weather_code);day=sel?true:!!d.current.is_day;
