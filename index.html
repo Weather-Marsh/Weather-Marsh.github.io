@@ -157,7 +157,7 @@ body.decorating :is(#hrs,#hours){display:none}
 #play div{display:flex;gap:4px}#play div button{width:54px;min-height:46px;padding:3px 0;border-radius:14px;font-size:18px;line-height:1.1}
 #play small{display:block;font-size:9px;white-space:nowrap}
 #play .shut{top:4px;right:4px;min-height:22px;width:22px;font-size:11px;border-radius:11px}
-#care .row>div{align-items:center;gap:8px}#care .row>div button.go{flex:none;min-height:28px;padding:0 10px;font-size:11px}
+#care .row>div{align-items:center;gap:8px}#care .row>div button.go{background:#2f6fd1;color:#fff;flex:none;min-height:28px;padding:0 10px;font-size:11px}
 #care .row>button.arrow{flex-basis:30px}#care button.arrow{min-height:30px}
 #care .jobs{display:flex;gap:6px}#care .jobs .stat{flex:1;min-width:0;flex-direction:column;align-items:stretch;gap:3px;margin:0}
 #care .jobs .stat button{flex:none;padding:0 4px;min-height:32px}#care .jobs .stat i{flex:none;height:4px;margin:0 10px}
@@ -306,7 +306,7 @@ body.intro #head :is(.week button,#clock,#pill,#snd,#b3){animation:dropin .5s va
 #why{color:#fffdf6}
 
 /* blue: the two buttons that aren't tasks */
-#play div button.blue{background:#4f8a5b;color:#fff;box-shadow:0 0 10px #5aa0ff99}
+#play div button.blue{background:#2f6fd1;color:#fff;box-shadow:0 0 10px #5aa0ff99}
 #play div button.did{background:#2e9e5b}
 /* calm pace, matched to the logo button */
 #head button,#tunes,#top,#hours,#cal,#yard,#play{animation-duration:18s!important}
@@ -588,6 +588,7 @@ function gatorMove(f){
  if(f.mode==="swim"&&(f.timer<=0||frozen()))Object.assign(f,{mode:"out",gx:L.x+rnd(-.9,.9)*L.rx,gy:shore()-rnd(2,20)});
  return true;
 }
+// Eli and Ella: grown-ups in their twenties with light brown hair and blue eyes
 function critter(f){
  const k=f.k,walk=f.wait<=0&&!f.riding,s=walk?Math.sin(t/(f.run?3.5:7)+f.n)*(f.run?9:5):0,eat=f.act==="graze"||f.act==="drink",z=.8+f.y/600;
  x.save();x.translate(f.x,f.y-(f.riding?(f.mount.k==="pig"?20:27)*z:0)-(f.act==="dance"?Math.abs(Math.sin(t/5))*24:f.act==="play"||f.act==="pounce"?Math.abs(Math.sin(t/9))*(person(f)?14:26):0)-(f.hop?Math.sin(Math.min(1,f.hop/24)*3.14)*45+Math.min(1,f.hop/24)*(f.mount.k==="pig"?20:27)*z:0));x.scale(f.dir*z,z);
@@ -618,75 +619,78 @@ function critter(f){
   }
   for(const d of[-3,0,3])line("#2f251c",1,hx+d*.6,hy-5,hx+d,hy-10+Math.abs(d)/2);
  }else if((walk||f.riding||f.hop)&&f.side){
-  const kid=k==="kid",gpa=k==="grandpa",gma=k==="grandma",skin="#f3c9a6",hair=gpa?"#776a62":gma?"#6b4226":"#f4d36b",pants=gpa?"#bda46c":gma?"#3d7f86":skin,a=Math.sin(t/(f.run?3.5:7)+f.n);
+  const kid=k==="kid",eli=k==="eli",ella=k==="ella",old=k==="grandpa",gpa=old||eli,gma=k==="grandma",skin="#f3c9a6",hair=eli||ella?"#b08457":old?"#776a62":gma?"#6b4226":"#f4d36b",pants=gpa?"#bda46c":gma?"#3d7f86":ella?"#d9a985":skin,a=Math.sin(t/(f.run?3.5:7)+f.n);
   x.scale(1.15,1.15);if(kid)x.scale(.78,.78);x.translate(0,-Math.abs(Math.cos(t/7+f.n))*1.5);
   const limb=(c,w,x0,y0,ang,l1,bend,l2)=>{const mx=x0+Math.sin(ang)*l1,my=y0+Math.cos(ang)*l1,ex=mx+Math.sin(ang+bend)*l2,ey=my+Math.cos(ang+bend)*l2;line(c,w,x0,y0,mx,my);line(c,w*.85,mx,my,ex,ey);return[ex,ey]};
   const leg=(p,c)=>{const e=limb(c,kid?5:8,0,-29,p*.55,14,-Math.max(0,-p)*.5-.05,13);oval(e[0]+3,e[1],6.5,3.2,kid?"#d6488a":"#4a3526")};
-  const sleeve=gpa?"#3f9159":gma?"#f1f4f8":"#ff9fc8",arm=(p,c)=>{const e=limb(c,6,0,-51,p*.6,11,.35,11);oval(...e,3,3.2,skin);return e};
+  const sleeve=eli?"#1f4d33":gpa?"#3f9159":gma?"#f1f4f8":ella?"#e0745c":"#ff9fc8",arm=(p,c)=>{const e=limb(c,6,0,-51,p*.6,11,.35,11);oval(...e,3,3.2,skin);return e};
   if(kid){x.globalAlpha=.8;const w=a*4;shape("#cdeeff",[-6,-48,-18,-78-w,-40,-70,-30,-50,-26,-44,-14,-44,-6,-48]);shape("#e9d5ff",[-6,-44,-28,-42,-30,-24+w,-18,-26,-12,-30,-8,-38,-6,-44]);x.globalAlpha=1}
-  arm(a,gpa?"#2c6f43":gma?"#d5dce5":"#e06ba0");leg(f.riding?.9:-a,gpa?"#9c875a":gma?"#2f666c":"#d9a985");leg(f.riding?1.1:a,pants);
-  if(gma||kid)shape(gma?"#fbfcfe":"#ff9fc8",[-7,-54,-10,-36,-11,-24,-14,-13,-5,-10,5,-10,13,-13,10,-24,9,-36,7,-54,3,-58,-3,-58,-7,-54]);
-  else shape("#3f9159",[-7,-54,-10,-44,-8,-34,-8,-27,-3,-26,3,-26,8,-27,8,-34,10,-44,7,-54,3,-58,-3,-58,-7,-54]);
+  arm(a,eli?"#163a26":gpa?"#2c6f43":gma?"#d5dce5":ella?"#c0604a":"#e06ba0");leg(f.riding?.9:-a,gpa?"#9c875a":gma?"#2f666c":"#d9a985");leg(f.riding?1.1:a,pants);
+  if(gma||kid||ella)shape(gma?"#fbfcfe":ella?"#e0745c":"#ff9fc8",[-7,-54,-10,-36,-11,-24,-14,-13,-5,-10,5,-10,13,-13,10,-24,9,-36,7,-54,3,-58,-3,-58,-7,-54]);
+  else shape(eli?"#1f4d33":"#3f9159",[-7,-54,-10,-44,-8,-34,-8,-27,-3,-26,3,-26,8,-27,8,-34,10,-44,7,-54,3,-58,-3,-58,-7,-54]);
   
-  if(gpa){box(-8,-30,16,4,"#6b4a2b");poly("#2c6f43",-1,-58,7,-52,6,-57)}
+  if(old){box(-8,-30,16,4,"#6b4a2b");poly("#2c6f43",-1,-58,7,-52,6,-57)}
+  if(eli){ball(-7,-56,7,6,"#2a6343","#163a26");line("#163a26",1.4,0,-35,8,-37);line("#e8f0e8",1,4,-55,5,-45)}
   if(gma){poly("#3d7f86",2,-57,7,-55,6,-45);line("#2b3440",1.8,0,-56,6,-47,7,-40);ball(7,-38,2.6,2.6,"#e8eef4","#66727f")}
   if(kid)line("#fff",1.6,-9,-32,9,-32);
   box(-2,-62,6,7,"#dca882");
   if(gma){ball(-3,-72,13,13,"#8d5a34","#4a2b15");ball(-12,-80,6,6,"#8d5a34","#4a2b15")}
-  if(kid){shape("#e8bb48",[-2,-86,-14,-88,-18,-76,-15,-68,-13,-62,-19,-56,-14,-50,-9,-46,-3,-50,-3,-56,0,-60,1,-66,0,-72,3,-78,3,-84,-2,-86]);line("#f9dc7a",1.2,-11,-72,-10,-61,-13,-54)}
+  if(kid||ella){shape(ella?hair:"#e8bb48",[-2,-86,-14,-88,-18,-76,-15,-68,-13,-62,-19,-56,-14,-50,-9,-46,-3,-50,-3,-56,0,-60,1,-66,0,-72,3,-78,3,-84,-2,-86]);line(ella?"#cfa274":"#f9dc7a",1.2,-11,-72,-10,-61,-13,-54)}
   ball(1,-70,11,13,"#fbdcc0","#e3ad88");poly("#efbf9c",11,-71,15,-66,11,-65);
-  if(gpa){shape("#776a62",[-4,-70,-8,-58,0,-52,6,-52,14,-53,14,-60,11,-64,8,-61,4,-65,1,-68,0,-70,-2,-71,-4,-70]);line("#8a807a",2.6,7,-63.5,13,-62);line("#8a3f38",1,8,-60,11,-60)}
+  if(old){shape("#776a62",[-4,-70,-8,-58,0,-52,6,-52,14,-53,14,-60,11,-64,8,-61,4,-65,1,-68,0,-70,-2,-71,-4,-70]);line("#8a807a",2.6,7,-63.5,13,-62);line("#8a3f38",1,8,-60,11,-60)}
   else line("#b4545a",1.4,6,-61.5,8.5,-60.5,11,-61.5);
-  shape(hair,kid?[-10,-68,-15,-82,-6,-87,2,-86,9,-86,13,-81,12,-75,8,-77,3,-77,-1,-76,-3,-72,-3,-68,-5,-64,-9,-62,-10,-65,-10,-68]:[-10,-62,-17,-92,12,-90,12,-74,9,-79,5,-80,1,-77,-2,-75,-2,-71,-3,-66,-5,-63,-7,-62,-10,-62]);
-  oval(-3,-69,2.3,3.2,skin);oval(7,-70,1.8,1.9,"#fff");oval(7.6,-70,1.1,1.5,kid?"#2f7fe0":"#4a2f1d");oval(8,-70.5,.4,.4,"#fff");oval(5.5,-65,2.4,1.6,"#f0707055");
-  if(gpa){x.strokeStyle="#c8a24a";x.lineWidth=.8;x.beginPath();x.arc(7.3,-70,3.7,0,7);x.stroke();line("#c8a24a",.8,3.6,-70.5,-2,-70)}
+  shape(hair,kid||ella?[-10,-68,-15,-82,-6,-87,2,-86,9,-86,13,-81,12,-75,8,-77,3,-77,-1,-76,-3,-72,-3,-68,-5,-64,-9,-62,-10,-65,-10,-68]:[-10,-62,-17,-92,12,-90,12,-74,9,-79,5,-80,1,-77,-2,-75,-2,-71,-3,-66,-5,-63,-7,-62,-10,-62]);
+  oval(-3,-69,2.3,3.2,skin);oval(7,-70,1.8,1.9,"#fff");oval(7.6,-70,1.1,1.5,kid||eli||ella?"#2f7fe0":"#4a2f1d");oval(8,-70.5,.4,.4,"#fff");oval(5.5,-65,2.4,1.6,"#f0707055");
+  if(old){x.strokeStyle="#c8a24a";x.lineWidth=.8;x.beginPath();x.arc(7.3,-70,3.7,0,7);x.stroke();line("#c8a24a",.8,3.6,-70.5,-2,-70)}
   if(kid)star(1,-81,3,"#ff5fa2");
-  line(gpa?"#524640":kid?"#c99a3a":"#5a3a24",gpa?1.5:.9,5,-73.6,7.5,-74.4,10,-73.6);
+  line(old?"#524640":kid?"#c99a3a":eli||ella?"#8a6440":"#5a3a24",gpa?1.5:.9,5,-73.6,7.5,-74.4,10,-73.6);
   const hand=arm(-a,sleeve);
   if(sky==="rain"||sky==="storm"){line("#2e2a28",2,...hand,3,-98);shape(kid?"#ffd23f":gpa?"#3f6f4a":"#d8485a",[-27,-95,-22,-124,26,-124,31,-95,17,-101,-13,-101,-27,-95])}
  }else{
-  const kid=k==="kid",gpa=k==="grandpa",gma=k==="grandma",sit=f.act==="fish"||f.act==="relax",wet=sky==="rain"||sky==="storm";
+  const kid=k==="kid",eli=k==="eli",ella=k==="ella",old=k==="grandpa",gpa=old||eli,gma=k==="grandma",sit=f.act==="fish"||f.act==="relax"||f.act==="code",wet=sky==="rain"||sky==="storm";
   x.scale(f.dir,1);x.scale(1.15,1.15);if(kid)x.scale(.78,.78);
-  const skin="#f3c9a6",hair=gpa?"#776a62":gma?"#6b4226":"#f4d36b",pants=gpa?"#bda46c":gma?"#3d7f86":skin;
+  const skin="#f3c9a6",hair=eli||ella?"#b08457":old?"#776a62":gma?"#6b4226":"#f4d36b",pants=gpa?"#bda46c":gma?"#3d7f86":ella?"#d9a985":skin;
   if(kid)for(const d of[-1,1]){x.globalAlpha=.8;const w=Math.sin(t/8)*3;shape("#cdeeff",[d*6,-48,d*18,-78-w,d*40,-70,d*30,-50,d*26,-44,d*14,-44,d*6,-48]);shape("#e9d5ff",[d*6,-44,d*28,-42,d*30,-24+w,d*18,-26,d*12,-30,d*8,-38,d*6,-44]);x.globalAlpha=1}
   if(sit)box(-13,-22,26,22,"#7a5636");
   for(const d of[-1,1]){const lift=Math.max(0,s*d)*.6;line(pants,kid?5:8,d*5,-29,d*(sit?9:5),sit?-18:-4-lift);if(sit)line(pants,7,d*9,-18,d*9,-4);oval(d*(sit?10:6),-2-lift,6,3.2,kid?"#d6488a":"#4a3526")}
   if(sit)x.translate(0,6);
-  if(gma||kid)shape(gma?"#fbfcfe":"#ff9fc8",[-10,-52,-13,-36,-15,-24,gma?-15:-20,-13,-6,-10,6,-10,gma?15:20,-13,15,-24,13,-36,10,-52,4,-58,-4,-58,-10,-52]);
-  else shape("#3f9159",[-12,-53,-13,-44,-11,-34,-11,-27,-4,-26,4,-26,11,-27,11,-34,13,-44,12,-53,5,-59,-5,-59,-12,-53]);
+  if(gma||kid||ella)shape(gma?"#fbfcfe":ella?"#e0745c":"#ff9fc8",[-10,-52,-13,-36,-15,-24,gma?-15:-20,-13,-6,-10,6,-10,gma?15:20,-13,15,-24,13,-36,10,-52,4,-58,-4,-58,-10,-52]);
+  else shape(eli?"#1f4d33":"#3f9159",[-12,-53,-13,-44,-11,-34,-11,-27,-4,-26,4,-26,11,-27,11,-34,13,-44,12,-53,5,-59,-5,-59,-12,-53]);
   
-  if(gpa){box(-11,-30,22,4,"#6b4a2b");box(-2.5,-30,5,4,"#e8c25a");poly("#2c6f43",-7,-57,0,-50,-2,-57);poly("#2c6f43",7,-57,0,-50,2,-57);line("#2c6f43",1.2,0,-50,0,-40);for(const b of[-47,-43])oval(0,b,.9,.9,"#e8f5ec")}
+  if(eli){oval(0,-56,10,5,"#163a26");poly("#163a26",-8,-36,8,-36,11,-28,-11,-28);for(const d of[-1,1]){line("#e8f0e8",1.1,d*3,-54,d*3.5,-43);oval(d*3.5,-42,1,1.4,"#e8f0e8")}}
+  if(old){box(-11,-30,22,4,"#6b4a2b");box(-2.5,-30,5,4,"#e8c25a");poly("#2c6f43",-7,-57,0,-50,-2,-57);poly("#2c6f43",7,-57,0,-50,2,-57);line("#2c6f43",1.2,0,-50,0,-40);for(const b of[-47,-43])oval(0,b,.9,.9,"#e8f5ec")}
   if(gma){poly("#3d7f86",-5,-57,5,-57,0,-42);line("#c5ced9",1,0,-42,0,-12);line("#2b3440",1.8,-5,-56,-7,-46,-4,-39,1,-42);line("#2b3440",1.8,5,-56,7,-47,6,-40);ball(6,-38,2.8,2.8,"#e8eef4","#66727f");box(-11,-48,6,3.5,"#3c6fd1");for(const d of[-11,5])line("#c5ced9",1,d,-26,d+6,-26)}
   if(kid){line("#fff",1.6,-10,-33,10,-33);for(const[a,b]of[[-10,-18],[0,-21],[10,-18],[-5,-42],[6,-44]])oval(a,b,1.1,1.1,"#fff")}
-  const sleeve=gpa?"#3f9159":gma?"#f1f4f8":"#ff9fc8";
+  const sleeve=eli?"#1f4d33":gpa?"#3f9159":gma?"#f1f4f8":ella?"#e0745c":"#ff9fc8";
   const R2=f.act==="treat"?(f.dir>0?[24,-32]:[15,-30]):f.act==="water"||sit?[20,-40]:f.act==="play"?[20,-66]:wet?[17,-44]:[15,-30+s*.5],L2=f.act==="treat"&&f.dir<0?[-24,-32]:f.act==="play"?[-20,-66]:[-15,-30-s*.5];
   if(f.act==="dance"){const w=Math.sin(t/5)*14;L2[0]=-24;L2[1]=-56-w;R2[0]=24;R2[1]=-56+w}
   if(f.act==="stroke"){const h=f.dir>0?R2:L2;h[0]=f.dir*(24+Math.sin(t/7)*2);h[1]=-34+Math.cos(t/7)*3}
-  for(const[sx,h]of[[-10,L2],[10,R2]]){const ex=(sx+h[0])/2+(sx<0?-2:2),ey=(-51+h[1])/2+2;line(sleeve,6.5,sx,-51,ex,ey);line(kid||gpa?skin:sleeve,5,ex,ey,...h);oval(...h,3,3.3,skin)}
+  for(const[sx,h]of[[-10,L2],[10,R2]]){const ex=(sx+h[0])/2+(sx<0?-2:2),ey=(-51+h[1])/2+2;line(sleeve,6.5,sx,-51,ex,ey);line(kid||old?skin:sleeve,5,ex,ey,...h);oval(...h,3,3.3,skin)}
   box(-3.5,-62,7,7,"#dca882");
   // hair behind the head
   if(gma){ball(0,-72,14,14,"#8d5a34","#4a2b15");ball(0,-86,6.5,5.5,"#8d5a34","#4a2b15")}
-  if(kid){shape("#e8bb48",[0,-87,-11,-88,-18,-80,-15,-68,-13,-62,-19,-58,-15,-52,-12,-47,-7,-49,-7,-54,-3,-57,3,-57,7,-54,7,-49,12,-47,15,-52,19,-58,13,-62,15,-68,18,-80,11,-88,0,-87]);for(const d of[-1,1])line("#f9dc7a",1.3,d*13,-72,d*11.5,-62,d*14,-53)}
+  if(kid||ella){shape(ella?hair:"#e8bb48",[0,-87,-11,-88,-18,-80,-15,-68,-13,-62,-19,-58,-15,-52,-12,-47,-7,-49,-7,-54,-3,-57,3,-57,7,-54,7,-49,12,-47,15,-52,19,-58,13,-62,15,-68,18,-80,11,-88,0,-87]);for(const d of[-1,1])line(ella?"#cfa274":"#f9dc7a",1.3,d*13,-72,d*11.5,-62,d*14,-53)}
   for(const d of[-1,1])oval(d*11.5,-69,2.5,3.5,skin);
   ball(0,-70,11.5,13,"#fbdcc0","#e3ad88");
-  if(gpa){shape("#776a62",[-11.5,-71,-13,-55,-6,-52,0,-52,6,-52,13,-55,11.5,-71,9,-64,5,-66,0,-66,-5,-66,-9,-64,-11.5,-71]);}
+  if(old){shape("#776a62",[-11.5,-71,-13,-55,-6,-52,0,-52,6,-52,13,-55,11.5,-71,9,-64,5,-66,0,-66,-5,-66,-9,-64,-11.5,-71]);}
   // hair on top
-  shape(hair,kid?[-12,-68,-16,-82,-8,-88,1,-87,10,-88,15,-80,12,-68,11,-73,11,-77,7,-81,4,-77,-3,-75.5,-8,-76,-10,-74,-11,-71,-12,-68]:[-12,-70,-15,-89,15,-89,12,-70,10,-77,8,-79,5,-80,0,-76,-6,-77,-9,-77,-11,-74,-11,-72,-12,-70]);
+  shape(hair,kid||ella?[-12,-68,-16,-82,-8,-88,1,-87,10,-88,15,-80,12,-68,11,-73,11,-77,7,-81,4,-77,-3,-75.5,-8,-76,-10,-74,-11,-71,-12,-68]:[-12,-70,-15,-89,15,-89,12,-70,10,-77,8,-79,5,-80,0,-76,-6,-77,-9,-77,-11,-74,-11,-72,-12,-70]);
   line("#ffffff38",1.6,-8,-80.5,-4,-82.6,1,-83);
   if(kid){star(8,-81,3,"#ff5fa2");oval(8,-81,.9,.9,"#fff")}
   const blink=(t+f.n*37)%190<6;
   for(const d of[-1,1]){const e=d*4.4;
-   if(blink)line("#3a2416",1,e-2,-70,e+2,-70);else{oval(e,-70,2.4,2,"#fff");oval(e,-70,1.5,1.8,kid?"#2f7fe0":"#4a2f1d");oval(e,-70,.7,.9,"#111");oval(e+.5,-70.7,.45,.45,"#fff")}
-   line(gpa?"#524640":kid?"#c99a3a":"#5a3a24",gpa?1.5:.9,e-2.6,-73.6,e,-74.6,e+2.6,-73.6);
+   if(blink)line("#3a2416",1,e-2,-70,e+2,-70);else{oval(e,-70,2.4,2,"#fff");oval(e,-70,1.5,1.8,kid||eli||ella?"#2f7fe0":"#4a2f1d");oval(e,-70,.7,.9,"#111");oval(e+.5,-70.7,.45,.45,"#fff")}
+   line(old?"#524640":kid?"#c99a3a":eli||ella?"#8a6440":"#5a3a24",old?1.5:.9,e-2.6,-73.6,e,-74.6,e+2.6,-73.6);
    oval(d*7.3,-65.2,2.7,1.8,"#f0707055")}
   oval(0,-66,1.5,1.2,"#e0a585");oval(-.4,-66.4,.6,.4,"#fbe0c8");
-  if(gma||gpa)for(const d of[-1,1])line("#c58a6888",.5,d*8,-70.5,d*9.6,-71.5);
-  if(gpa){shape("#8a807a",[0,-63,-3,-65,-7,-62,-8,-59,-4,-59,-1,-61,0,-61,1,-61,4,-59,8,-59,7,-62,3,-65,0,-63]);shape("#8a3f38",[-3,-59,-1,-58.4,1,-58.4,3,-59,2,-55.8,-2,-55.8,-3,-59])}
+  if(gma||old)for(const d of[-1,1])line("#c58a6888",.5,d*8,-70.5,d*9.6,-71.5);
+  if(old){shape("#8a807a",[0,-63,-3,-65,-7,-62,-8,-59,-4,-59,-1,-61,0,-61,1,-61,4,-59,8,-59,7,-62,3,-65,0,-63]);shape("#8a3f38",[-3,-59,-1,-58.4,1,-58.4,3,-59,2,-55.8,-2,-55.8,-3,-59])}
   else{shape("#a83e4a",[-3.6,-62.4,-1.5,-61.6,1.5,-61.6,3.6,-62.4,2.4,-57.6,-2.4,-57.6,-3.6,-62.4]);oval(0,-59.3,1.6,.9,"#f08a90")}
-  if(gpa)for(const d of[-1,1]){x.strokeStyle="#c8a24a";x.lineWidth=.8;x.beginPath();x.arc(d*4.5,-70,4,0,7);x.stroke();line("#c8a24a",.8,d*8.4,-70.5,d*11.5,-71)}
-  if(gpa)line("#c8a24a",.8,-.7,-70.5,0,-71.3,.7,-70.5);
+  if(old)for(const d of[-1,1]){x.strokeStyle="#c8a24a";x.lineWidth=.8;x.beginPath();x.arc(d*4.5,-70,4,0,7);x.stroke();line("#c8a24a",.8,d*8.4,-70.5,d*11.5,-71)}
+  if(old)line("#c8a24a",.8,-.7,-70.5,0,-71.3,.7,-70.5);
   if(gma)for(const d of[-12,12])oval(d,-65,1.1,1.6,"#ffd966");
   if(f.act==="fish"){line("#6b4a2b",2,...R2,62,-78);line("#eee",.8,62,-78,70,4+Math.sin(t/20)*3);oval(70,4,3,3,"#d94b4b")}
+  if(f.act==="code"){box(-14,-36,28,18,"#c9d1da");box(-12,-34,24,14,"#1c2733");for(let i=0;i<3;i++)box(-9,-31+i*4,8+(t/4+i*5)%10,1.6,"#7dff9a");box(-18,-18,36,4,"#98a2ad");for(const d of[-1,1])oval(d*13,-17,3,2.6,skin)}
   if(f.act==="water"){box(18,-42,14,11,"#5b8fa8");line("#5b8fa8",3,30,-40,40,-46);for(let i=0;i<4;i++)oval(41+i*3,-44+(t*1.5+i*11)%40,1.5,2,"#9fd4f5")}
   if(wet&&!sit&&f.act!=="stroke"){line("#2e2a28",2,...R2,8,-98);shape(kid?"#ffd23f":gpa?"#3f6f4a":"#d8485a",[-22,-95,-17,-124,31,-124,36,-95,22,-101,-8,-101,-22,-95])}
  }
@@ -723,8 +727,8 @@ function barn(a){
  barnExtras();x.restore();
 }
 // ---------- world and characters ----------
-const PEOPLE=["grandpa","grandma","kid"],houseKind=f=>PEOPLE.includes(f.k)||f.k==="cat"||f.k==="dog",RIDE=["cow"],S=2; // S: ticks per drawn frame (30 fps)
-const words={koi:"Blub!",cow:"Hhhuh.",sheep:"Wheet!",pig:"Grunt!",gator:"Grrrowl.",chicken:"Boom boom!",cat:"Gone fishing.",dog:"Woof!",grandpa:"Who’s a good friend?",grandma:"Let’s have a look.",kid:"Giddy up!"};
+const PEOPLE=["grandpa","grandma","kid","eli","ella"],houseKind=f=>PEOPLE.includes(f.k)||f.k==="cat"||f.k==="dog",RIDE=["cow"],S=2; // S: ticks per drawn frame (30 fps)
+const words={koi:"Blub!",cow:"Hhhuh.",sheep:"Wheet!",pig:"Grunt!",gator:"Grrrowl.",chicken:"Boom boom!",cat:"Gone fishing.",dog:"Woof!",grandpa:"Who’s a good friend?",grandma:"Let’s have a look.",kid:"Giddy up!",eli:"Hey there!",ella:"Hi, y’all!"};
 const folk=[],eggs=[];
 let u=1,D=300,WW=1500,cam=0,L,down=null,say=null,follow=null;
 const rnd=(a,b)=>a+R()*(b-a),clamp=v=>Math.max(0,Math.min(WW*u-W+(decorating()&&W>H?340:0),v));
@@ -756,7 +760,8 @@ function activity(f,asked){
   if(!p)return wander(f);
   f.patient=p;p.held=true;p.act="";p.wait=0;{const gap={cow:58,sheep:58,pig:54,dog:46,cat:36,chicken:46}[p.k]||46;go(f,"stroke",p.x+(f.x<p.x?-gap:gap),p.y+2)}
  }
- else if(k==="cow")go(f,"graze",f.x+rnd(-90,90),f.y+rnd(-20,20));
+ else if(k==="eli"||k==="ella")go(f,"play",f.x+rnd(-80,80),f.y+rnd(-10,20));
+  else if(k==="cow")go(f,"graze",f.x+rnd(-90,90),f.y+rnd(-20,20));
  else if(k==="sheep")go(f,"play",f.x+rnd(-60,60),f.y);
  else if(k==="pig")go(f,"roll",f.x+rnd(-90,90),f.y+rnd(-10,30));
  else if(k==="chicken")go(f,"lay",f.x+rnd(-70,70),f.y+rnd(-20,20));
@@ -905,7 +910,7 @@ function perform(hit){
  activity(hit,true);follow=hit;
 }
 // ---------- playing with one animal ----------
-const FOOD={dog:"🥣",cat:"🥫",chicken:"🌽",cow:"🥬",sheep:"🍓",pig:"🍎",koi:"🫙",gator:"🍗",grandpa:"☕",kid:"🧁"};
+const FOOD={dog:"🥣",cat:"🥫",chicken:"🌽",cow:"🥬",sheep:"🍓",pig:"🍎",koi:"🫙",gator:"🍗",grandpa:"☕",kid:"🧁",eli:"💻",ella:"🍋"};
 const TRICK={dog:["🤸","Backflip"],cat:["🌀","Twirl"],chicken:["💨","Zoomies"],cow:["🛞","Shell spin"],sheep:["🦘","Triple hop"],pig:["🟤","Mud roll"],koi:["💦","Big leaps"],gator:["🌪️","Death roll"]};
 let buddy=null,hinted=false,menuTimer; // buddy: the animal waiting to be told where to go
 const playable=f=>f&&!f.driving&&!f.inside&&!f.leaving&&!f.carried;
@@ -964,7 +969,6 @@ const funTask=k=>petted(k)?"trick":"extra"; // where the second task was petting
 const tasks=k=>["food",funTask(k),"pet"];
 function actions(k){
  const fun=funTask(k),list=[["food",...split(CARE[k].food[1])],fun==="trick"?["trick",...TRICK[k]]:["extra",...split(CARE[k].extra[1])],k==="grandpa"?["pet","🎤","Go to work"]:PEOPLE.includes(k)?["pet","🤗","Hug"]:["pet","✋","Pet"]];
- if(k!=="koi"&&k!=="gator")list.push(["go","👉","Go there"]);
  return list;
 }
 const daily=what=>what!=="go";
@@ -1413,7 +1417,9 @@ const LINES={
  dog:["Woof! Hide me!","Shake shake shake!","Snow zoomies!","Chilly woof!","Pant, pant…","Sniff! So many smells!","Woof? Who’s that?","Sleepy woof.","Walk anyway?","Ball? BALL?"],
  grandpa:["Everyone inside!","Fish love this.","Where’s my shovel?","My knees say cold.","Hot as a skillet!","Hang on to your hat!","Thick as soup.","Long day. Good day.","Might rain later.","Fine petting day."],
  grandma:["Let’s get to shelter.","Dry off, everyone!","Bundle up, dears.","Warm blankets for all.","Drink lots of water!","Hold on tight!","Stay close, please.","Time for bed.","A calm one today.","Healthy weather!"],
- kid:["That was LOUD!","Puddle jumping!","Snow day!","Brrr! My nose!","Ice cream time!","Wheee, windy!","I’m in a cloud!","I’m not sleepy…","Let’s play anyway!","Best day ever!"]};
+   eli:["Get inside, quick!","Grab a jacket!","Snowball fight!","It’s freezing!","Too hot out here.","Great rocket wind!","Can’t see a thing.","Look at those stars.","Might rain later.","What a day!"],
+  ella:["Thunder! Inside!","Love a rainy day.","It’s so pretty!","Where’s my sweater?","Lemonade weather.","My hair!","So misty.","Goodnight, farm.","Cozy clouds.","Beautiful out!"],
+  kid:["That was LOUD!","Puddle jumping!","Snow day!","Brrr! My nose!","Ice cream time!","Wheee, windy!","I’m in a cloud!","I’m not sleepy…","Let’s play anyway!","Best day ever!"]};
 const KEYS=["storm","rain","snow","cold","hot","wind","fog","night","cloudy","nice"];
 const chatter=f=>LINES[f.k][KEYS.indexOf(feel())];
 // umbrellas, shivers and hops on top of the normal drawing
@@ -1942,7 +1948,7 @@ function voice(k){
  else if(k==="dog")for(const d of[0,.26])t1("sawtooth",460,170,n+d,.14,.35,.008);
  else if(k==="car")for(const d of[0,.22]){t1("square",430,430,n+d,.16,.05);t1("square",340,340,n+d,.16,.05)}
  else if(k==="koi"){tone(master,"sine",260,620,n,.16,.14);tone(master,"sine",330,760,n+.18,.12,.09)}
- else{const b={kid:620,grandma:400,grandpa:220}[k];[1,1.25,1.12].forEach((m,i)=>t1("sine",b*m,b*m*1.05,n+i*.11,.14,.12))}
+ else{const b={kid:620,grandma:400,grandpa:220,eli:260,ella:460}[k];[1,1.25,1.12].forEach((m,i)=>t1("sine",b*m,b*m*1.05,n+i*.11,.14,.12))}
 }
 // an original 16-bar farm waltz: melody, harp, warm strings and bass, in a soft room
 let room;
@@ -2044,7 +2050,11 @@ const CARE={
   extra:["Fun","🚗 Trip up north","Up north I go!","trip"]},
  grandma:{food:["Work","🩺 Check-ups","Let’s have a look.","visit",(a,h)=>{petIt(a);stroke(a,h);if(h.patient)h.act="treat";speak(h,"Healthy as can be!")}],
   extra:["Fun","🧒 Play with Elara","Tag, you’re it!","visit",(a,h)=>{for(const o of[a,h]){o.act="dance";o.wait=300;o.love=200}h.dir=a.x>h.x?1:-1;a.dir=-h.dir;speak(h,"Tag, you’re it!")}]},
- kid:{food:snack("🧁 Cupcake","Cupcake!"),
+   eli:{food:["Work","💻 Work on app","I made this app!","self",o=>{o.act="code";o.wait=300;o.boing=0}],
+   extra:["Fun","🧸 Play with Elara","Tag, you’re it!","play",(a,h)=>{h.x=a.x+(h.x<a.x?-44:44);h.y=a.y+2;h.dir=a.x>h.x?1:-1;a.dir=-h.dir;for(const o of[a,h]){o.act="dance";o.wait=240;o.love=150}speak(h,"Play with me, Daddy!")}]},
+  ella:{food:snack("🍋 Lemonade","So fresh!"),
+   extra:["Fun","💃 Dance","Dance with me!","self",o=>{o.act="dance";o.wait=240}]},
+  kid:{food:snack("🧁 Cupcake","Cupcake!"),
   extra:["Fun","🐢 Tortoise ride","Yay, let’s ride!","self",h=>activity(h,true)]},
  cat:{food:meal("Tummy","🥫 Cat food","Dinner, kitty!"),
   extra:pets("Purrrr…")},
@@ -2072,7 +2082,7 @@ function hugThem(a,h){
 }
 function drawHugs(){
   hugs=hugs.filter(g=>t<g.end&&g.a.act==="hug"&&g.h.act==="hug");
-  const SLEEVE={kid:"#ef9ec0",grandma:"#f4f4f2",grandpa:"#3f8f5a"};
+  const SLEEVE={kid:"#ef9ec0",grandma:"#f4f4f2",grandpa:"#3f8f5a",eli:"#1f4d33",ella:"#e0745c"};
   for(const{a,h}of hugs)for(const[o,to,up]of[[a,h,.52],[h,a,.42]]){
     const y=o.y-heightOf(o.k)*up,hx=to.x+(to.x-o.x)*.25,hy=to.y-heightOf(to.k)*up;
     x.lineCap="round";x.lineWidth=7;x.strokeStyle=SLEEVE[o.k];x.beginPath();x.moveTo(o.x,y);x.quadraticCurveTo((o.x+hx)/2,Math.max(y,hy)+12,hx,hy);x.stroke();
@@ -2085,7 +2095,7 @@ const running={}; // what each character is still in the middle of
 const stillBusy=k=>{const r=running[k];return!!r&&(t<r.min||t<r.max&&r.still())};
 const after=(k,o,ticks)=>running[k]={min:t+ticks,max:t+2400,still:()=>!!(o.mud||o.trick||o.zoom>0||o.jumps>0||o.ball||o.riding>0||o.hop>0||o.driving)};
 const free=f=>f&&!f.job&&!f.driving&&!f.inside&&!f.leaving&&!f.carried&&!f.riding&&!f.hop;
-const GAP={cow:62,sheep:58,pig:60,dog:48,cat:38,chicken:48,gator:74,koi:0,kid:40};
+const GAP={cow:62,sheep:58,pig:60,dog:48,cat:38,chicken:48,gator:74,koi:0,kid:40,eli:48,ella:48};
 function request(k,what){
  if(onWay(k,what))return false;
  const def=what==="pet"&&PEOPLE.includes(k)?["","","So cozy!","hug",(a,h)=>hugThem(a,h)]:what==="pet"?["","","","visit",(a,h)=>{petIt(a);stroke(a,h)}]:what==="trick"?["","","","self",h=>trickIt(h)]:CARE[k][what];
@@ -2096,7 +2106,10 @@ function begin(j){
  if(jobs.find(o=>o.k===j.k)!==j||stillBusy(j.k))return; // first come, first served
  const type=j.def[3];let a=bring(j.k),h=a;
  if(a.job)return;
- if(type==="hug"){ // someone else in the family walks over to give the hug
+ if(type==="play"){ // Elara runs over to play with her dad
+   if(!free(a))return;h=bring("kid");if(h.inside){h.inside=false;h.act="";h.wait=0}
+   if(!free(h))return;
+  }else if(type==="hug"){ // someone else in the family walks over to give the hug
    if(a.inside){a.inside=false;a.act="";a.wait=0}
    if(a.job||a.driving||a.carried||a.riding||a.hop)return;
    const others=PEOPLE.filter(n=>n!==j.k);
@@ -2125,7 +2138,7 @@ function begin(j){
  if(a.k==="gator"){if(a.mode!=="bask")Object.assign(a,{mode:"out",gx:Math.max(L.x-L.rx*.7,Math.min(L.x+L.rx*.7,a.x)),gy:shore()-4});ax=a.gx;ay=a.gy}
  else if(a.k==="koi")ay=shore();
  else a.held=true;
- go(h,"help",ax+(h.x<ax?-1:1)*(type==="hug"?30:GAP[a.k]??48),ay+2,true);h.dir=ax>h.x?1:-1;speak(h,"Coming!");
+ go(h,"help",ax+(h.x<ax?-1:1)*(type==="hug"?30:type==="play"?44:GAP[a.k]??48),ay+2,true);h.dir=ax>h.x?1:-1;speak(h,"Coming!");
 }
 function drop_(j){ // something interrupted, so let them both go
  jobs.splice(jobs.indexOf(j),1);
@@ -2300,7 +2313,7 @@ let reel=0;
 // Pawpaw runs the zoo: each trip to work brings the next animal up on the stone stage
 const TALKS=[["chicken","Why did Arthur run across the road?","Because emus can’t fly. He checked. Twice."],
  ["cow","Why doesn’t Emma ever move out?","Her shell is attached. Worst lease ever."],
- ["sheep","Why do groundhogs sleep all winter?","Have you seen February? Smart animal."],
+ ["sheep","Why does Nigel sleep all winter?","Have you seen February? Smart guy."],
  ["pig","Why does Scooter kneel at dinner?","He’s praying nobody else wants seconds."],
  ["gator","Al showed up here on a doorstep.","Rang no bell. Ate no mailman. Good boy."]];
 let turn=0;
@@ -2315,7 +2328,7 @@ function talk(){
    if(!d.open)return;reel=requestAnimationFrame(step);
    const w=c.clientWidth,h=c.clientHeight,r=Math.min(MAXR,devicePixelRatio||1);if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}
    const e=performance.now()-start,main=x;x=c.getContext("2d");x.setTransform(r,0,0,r,0,0);
-   stageScene(w,h,k,e<4000?["Welcome to the Creature Conservancy!","Meet "+({chicken:"Arthur the emu",cow:"Emma the tortoise",sheep:"our friend, the groundhog",pig:"Scooter the warthog",gator:"Al the alligator"})[k]+"."]:e<8000?[one,two]:["Thank you for coming!","Come see us again."],e);
+   stageScene(w,h,k,e<4000?["Welcome to the Creature Conservancy!","Meet "+({chicken:"Arthur the emu",cow:"Emma the tortoise",sheep:"Nigel the groundhog",pig:"Scooter the warthog",gator:"Al the alligator"})[k]+"."]:e<8000?[one,two]:["Thank you for coming!","Come see us again."],e);
    x=main;
   };step();
 }
@@ -2361,9 +2374,9 @@ function portrait(k){
  x.translate(k==="chicken"?0:k==="cat"||k==="dog"?-5:0,{chicken:46,kid:50,cat:22,dog:28,cow:25,sheep:23,pig:28,gator:16}[k]||66);
  critter({k,n:0,x:0,y:0,dir:1,wait:1,act:""});x=main;return c;
 }
-const ICONS=[["grandpa"],["grandma"],["kid"],["cat"],["dog"],["chicken"],["cow"],["sheep"],["pig"],["koi"],["gator"]];
-const label=k=>({chicken:"Arthur",kid:"Elara",grandma:"Meemaw",grandpa:"Pawpaw",cow:"Emma",sheep:"groundhog",pig:"Scooter",gator:"Al"}[k]||k);
-const the=k=>PEOPLE.includes(k)||["chicken","cow","pig","gator"].includes(k)?label(k):"The "+label(k);
+const ICONS=[["grandpa"],["grandma"],["kid"],["eli"],["ella"],["cat"],["dog"],["chicken"],["cow"],["sheep"],["pig"],["koi"],["gator"]];
+const label=k=>({chicken:"Arthur",kid:"Elara",eli:"Eli",ella:"Ella",grandma:"Meemaw",grandpa:"Pawpaw",cow:"Emma",sheep:"Nigel",pig:"Scooter",gator:"Al"}[k]||k);
+const the=k=>PEOPLE.includes(k)||["chicken","cow","sheep","pig","gator"].includes(k)?label(k):"The "+label(k);
 function face(k){const e=ICONS.find(i=>i[0]===k)[1];return e?e:portrait(k)}
 const faces={};
 // bottom row: everyone on the farm. Tap to find them, hold to send them home
