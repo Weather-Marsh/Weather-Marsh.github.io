@@ -361,7 +361,8 @@ button,input,select{transition:transform .5s var(--spring),background-color .6s,
 <div id="calgrid"></div>
 <div id="calday"></div>
 <form id="calform">
-<input id="evtitle" maxlength="60" placeholder="Add something to this day" aria-label="Event name" required>
+<input id="evtitle" maxlength="60" placeholder="Add something to this day" aria-label="Event name" inputmode="none" autocomplete="off" required>
+<div id="kb" hidden></div>
 <div class="row"><input id="evdate" type="date" min="1900-01-01" max="2200-12-31" aria-label="Date" required><input id="evtime" type="time" aria-label="Time (optional)"></div>
 <div class="row"><select id="evrepeat" aria-label="Repeat"><option value="">Just once</option><option value="weekly">Every week</option><option value="monthly">Every month</option><option value="yearly">Every year</option></select><button id="evsave">Add</button><button id="evcancel" type="button" hidden>Cancel</button></div>
 </form>
@@ -767,9 +768,10 @@ function vectorCritter(f){
  }
  x.restore();
 }
+const BY=100;
 function barn(a){
  const st=style.barn,snow=sky==="snow",wet=sky==="rain"||sky==="storm",tr=st.trim;
- x.save();x.translate(a,64);oval(4,3,140,13,"#0004");
+ x.save();x.translate(a,BY);oval(4,3,140,13,"#0004");
  const front=[-95,0,-95,-100,-62,-140,0,-161,62,-140,95,-100,95,0];
  poly(fade(-160,0,st.walls,shade(st.walls,-40)),...front);
  x.save();x.beginPath();x.moveTo(front[0],front[1]);for(let i=2;i<front.length;i+=2)x.lineTo(front[i],front[i+1]);x.clip();
@@ -800,7 +802,7 @@ let u=1,D=300,D0=300,WW=1500,cam=0,L,down=null,say=null,follow=null;
 const rnd=(a,b)=>a+R()*(b-a),clamp=v=>Math.max(0,Math.min(WW*u-W+(decorating()&&W>H?340:0),v));
 const person=f=>PEOPLE.includes(f.k),shore=()=>L.y-L.ry-6,clearY=b=>Math.abs(b-L.y)<L.ry+30?(b<L.y?L.y-L.ry-30:L.y+L.ry+40):b,yardY=()=>clearY(rnd(90,D-40));
 const busy=f=>f.k==="koi"||f.k==="gator"||f.driving||f.goal==="car"||f.leaving||f.inside||f.held||f.rider||f.riding>0||f.hop>0||!!f.job||!!f.mud;
-function layout(){u=unit();D0=(H-G-12)/u;WW=Math.max(1500,W/u);D=Math.max(D0,H*.46/(u*farZoom()));const ry=Math.max(30,Math.min(58,D0*.085));L={x:WW/2,y:Math.min(D-ry-70,Math.max(D*.6,165+ry)),rx:285,ry};cam=clamp(cam);
+function layout(){u=unit();D0=(H-G-12)/u;WW=Math.max(1500,W/u);D=Math.max(D0,H*.46/(u*farZoom())*(W>H?.87:1));const ry=Math.max(30,Math.min(58,D0*.085));L={x:WW/2,y:Math.min(D-ry-70,Math.max(D*.6,165+ry)),rx:285,ry};cam=clamp(cam);
  for(const f of folk){f.y=Math.min(f.y,D-8);f.ty=Math.min(f.ty,D-30)}}
 function go(f,goal,tx,ty,run){if(f.k==="koi"||f.k==="gator"&&goal!=="leave"||f.driving||f.leaving&&goal!=="leave")return;Object.assign(f,{goal,tx:Math.max(40,Math.min(WW-40,tx)),ty:Math.max(70,Math.min(D-30,ty)),run:!!run,act:"",wait:0})}
 const wander=f=>go(f,"rest",f.x+rnd(-260,260),yardY());
@@ -928,7 +930,7 @@ function sendHome(f){
  for(const o of folk)if(o.mount===f||o.patient===f){release(o);o.act="";wander(o)}
  if(car.k===f){if(f.driving){f.x=Math.max(40,car.x);f.y=Math.min(car.y,D-20)}car.k=null;f.driving=false;f.goal="";if(car.state==="wait")car.state="park"}
  release(f);Object.assign(f,{inside:false,held:false,carried:false,leaving:true});
- go(f,"leave",houseKind(f)?211:WW-230,70);follow=f;dock();
+ go(f,"leave",houseKind(f)?211:WW-230,BY+6);follow=f;dock();
 }
 const car={x:DX,y:108,dx:0,dy:1,state:"park",k:null,path:[]},heads={};
 const route=()=>[[DX,D-12],[DX,D+30],[DX-35,D+56],[DX-90,D+60],[-420,D+60]];
@@ -1298,10 +1300,10 @@ function windmillBlades(){
  stamp(key,a,b,96,96,48,()=>{x.rotate(step*Math.PI/32);for(let i=0;i<8;i++){x.save();x.rotate(i*Math.PI/4);box(-1.5,-26,3,26,"#5a4636");box(-6,-42,12,22,day?"#d9dde3":"#a9afc0");box(-6,-42,4,22,day?"#f4f6f8":"#c9cfdd");x.restore()}pixOval(0,0,8,8,"#5a4636");pixOval(0,0,4,4,"#d9b46a")});
 }
 function buildingSigns(){
- for(const[a,k,y,name]of[[230,1.1,-84,style.house.name],[WW-230,1,-96,style.barn.name]]){x.save();x.translate(a,64);x.scale(k,k);sign(name,y);x.restore()}
+ for(const[a,k,y,name]of[[230,1.1,-84,style.house.name],[WW-230,1,-96,style.barn.name]]){x.save();x.translate(a,BY);x.scale(k,k);sign(name,y);x.restore()}
 }
 function pixelBuilding(cx,draw){
- const l=cx-200,top=64-300,c=inPixels(l,top,400,340,draw,false),k=u/2,was=x.imageSmoothingEnabled;
+ const l=cx-200,top=BY-300,c=inPixels(l,top,400,340,draw,false),k=u/2,was=x.imageSmoothingEnabled;
  x.imageSmoothingEnabled=false;x.drawImage(c,l,top,c.width/k,c.height/k);x.imageSmoothingEnabled=was;
 }
 // ---- sky ----
@@ -1664,7 +1666,7 @@ function scenery(snow){
  windmill();
  const wood=day?["#b9875a","#8a5c38","#5c3a24"]:["#99704c","#6f4a30","#432a1e"];
  for(let a=10;a<WW-30;a+=46){for(const y of[10,20]){box(a,y,46,5,wood[1]);box(a,y,46,2,wood[0])}box(a-1,3,8,29,wood[2]);box(a,4,6,26,wood[1]);box(a,4,2,26,wood[0]);if(snow)box(a-1,1,8,4,"#fff")}
- pixelBuilding(230,()=>{x.translate(230-W/2,64-G-24);house()});pixelBuilding(WW-230,()=>barn(WW-230));
+ pixelBuilding(230,()=>{x.translate(230-W/2,BY-G-24);house()});pixelBuilding(WW-230,()=>barn(WW-230));
  hay(404,86);hay(WW-402,84);lampPost(PX(58),D0*.3);
  pixOval(L.x,L.y+4,L.rx+20,L.ry+12,snow?"#c4d2df":day?"#557f33":"#244a2e");pixOval(L.x,L.y,L.rx+12,L.ry+7,snow?"#d9e3ec":day?"#a8946a":"#6c6a68");
  const water=glow&&!ice?"#f2a48f":g[4];
@@ -1932,8 +1934,8 @@ function poke(px,py){
  const tr=TREES.map(treeAt).find(([i,j,s])=>Math.abs(a-i)<38*s&&b<j&&b>j-105*s);
  if(tr){const[i,j,s]=tr;for(let n=0;n<16;n++)add({type:snow?"flake":"leaf",x:i+rnd(-28,28)*s,y:j-rnd(35,90)*s,vx:rnd(-.6,.6),vy:rnd(-.5,.2),life:rnd(70,130),c:["#7fa94f","#d9a02b","#c4622c"][n%3]});return}
  if(Math.abs(a-L.x)<L.rx&&Math.abs(b-L.y)<L.ry+6){if(snow||frozen()){burst("flake",a,b,10,14);return}for(let n=0;n<3;n++)add({type:"ripple",x:a,y:b,life:34+n*14});burst("drop",a,b,6,8,1.6);add({type:"fish",x:a-20,y:b,life:44});return}
- if(Math.abs(a-230)<95&&b<66&&b>-112){burst("spark",a,b,8,30);return toast("Hold to decorate")}
- if(Math.abs(a-(WW-230))<112&&b<66&&b>-115){burst("spark",a,b,8,30);return toast("Hold to decorate")}
+ if(Math.abs(a-230)<95&&b<BY+2&&b>BY-176){burst("spark",a,b,8,30);return toast("Hold to decorate")}
+ if(Math.abs(a-(WW-230))<112&&b<BY+2&&b>BY-179){burst("spark",a,b,8,30);return toast("Hold to decorate")}
  if(py<G-10){ // the sky
   const sx=a,sy=b;if(sky==="storm"){flash=14;navigator.vibrate?.(60)}else if(wet)burst("drop",sx,sy,22,50);else if(snow)burst("flake",sx,sy,26,60);else{gust=90;burst("spark",sx,sy,14,34)}return}
  if(snow)burst("flake",a,b,9,12);else if(wet){add({type:"ripple",x:a,y:b,life:40});burst("drop",a,b,7,6,1.4)}else for(let n=0;n<4;n++)add({type:"bloom",x:a+rnd(-22,22),y:b+rnd(-8,8),life:420,c:["#fff","#ff8fb1","#ffd84d","#b79af0"][n]});
@@ -2073,7 +2075,7 @@ function festive(){
   if(!e)e=festArt[b]={c:canvasOf(1,1),at:-99,key:""};
   const key=u+"|"+style[b].holiday+style[b].extras+cx+day;
   if(e.key!==key||Math.abs(t-e.at)>=4){e.key=key;e.at=t;const w=Math.ceil(W0*k),h=Math.ceil(H0*k);if(e.c.width!==w||e.c.height!==h){e.c.width=w;e.c.height=h}
-   const main=x;x=e.c.getContext("2d",{willReadFrequently:true});x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);x.setTransform(k,0,0,k,-l*k,-top*k);x.translate(cx,64);try{lively(b)}finally{x=main}outline(e.c,"crisp")}
+   const main=x;x=e.c.getContext("2d",{willReadFrequently:true});x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);x.setTransform(k,0,0,k,-l*k,-top*k);x.translate(cx,BY);try{lively(b)}finally{x=main}outline(e.c,"crisp")}
   const was=x.imageSmoothingEnabled;x.imageSmoothingEnabled=false;x.drawImage(e.c,l,top,e.c.width/k,e.c.height/k);x.imageSmoothingEnabled=was;
  }
 }
@@ -2083,7 +2085,7 @@ const fireColors=b=>style[b].holiday==="july4"?["#ff4d5e","#ffffff","#5c8dff"]:[
 function fireworks(){
  for(const[b,cx]of bursting()){const cols=fireColors(b);
   for(let i=0;i<3;i++){const clock=t+i*47+(b==="barn"?70:0),n=Math.floor(clock/140),p=(clock%140)/140,a=cx+(scatter(n,i+61)-.5)*260,y=-185+scatter(n,i+62)*80,c=cols[(n+i)%cols.length];
-   if(p<.25){const q=p/.25,h=64+(y-64)*q;line("#fff3c4aa",2,a,h+16,a,h)}
+   if(p<.25){const q=p/.25,h=BY+(y-BY)*q;line("#fff3c4aa",2,a,h+16,a,h)}
    else{const q=(p-.25)/.75,d=Math.sin(q*1.571)*48,sag=q*q*22;x.globalAlpha=1-q*q;for(let k=0;k<14;k++){const g=k*.449,ix=Math.cos(g),iy=Math.sin(g);line(c,2.6,a+ix*d*.65,y+iy*d*.65+sag,a+ix*d,y+iy*d+sag);oval(a+ix*d*.45,y+iy*d*.45+sag,1.4,1.4,"#fff")}x.globalAlpha=1}}
  }
 }
@@ -2138,7 +2140,7 @@ function zoomAt(to,px=W/2,py=H/2){
  const wx=cam+vx+px/z,wy=vy+py/z;z=Math.max(Math.min(.45,W/(WW*u*1.22)),Math.min(2.5,to));follow=null;lookAt(wx-px/z,wy-py/z);
 }
 cv.addEventListener("pointerdown",endDescent,true);cv.addEventListener("wheel",endDescent,true);
-function focusOn(){const seen=(W>H&&decorating()?W-340:W)/z;lookAt((editing==="house"?230:WW-230)*u-seen/2,G+64*u-H*(W>H?.75:.45)/z)}
+function focusOn(){const seen=(W>H&&decorating()?W-340:W)/z;lookAt((editing==="house"?230:WW-230)*u-seen/2,G+BY*u-H*(W>H?.75:.45)/z)}
 // redraw the scenery at the new size once the fingers stop, so it stays crisp
 const sharpen=()=>{const next=Math.max(1,Math.min(1.6,z));if(Math.abs(next-sharp)>.05){sharp=next;dpr=Math.min(MAXR,devicePixelRatio||1)*sharp}};
 // ---------- towns and weather ----------
@@ -2364,7 +2366,7 @@ function startHold(e){
  stopHold();const a=(vx+e.clientX/z+cam)/u,b=(vy+e.clientY/z-G)/u;
  const pal=!feeding&&!decorating()&&under(a,b),px=e.clientX,py=e.clientY;
  if(playable(pal)){holding={a,b,at:performance.now(),len:HOLD};holdTimer=setTimeout(()=>{stopHold();down=grab=null;playMenu(pal,px,py)},HOLD);return}
- const which=Math.abs(a-230)<95&&b<66&&b>-112?"house":Math.abs(a-(WW-230))<112&&b<66&&b>-115?"barn":null;
+ const which=Math.abs(a-230)<95&&b<BY+2&&b>BY-176?"house":Math.abs(a-(WW-230))<112&&b<BY+2&&b>BY-179?"barn":null;
  if(!which||decorating()||folk.some(f=>Math.abs(a-f.x)<30&&b<f.y+10&&b>f.y-60))return;
  holding={a,b,at:performance.now()};holdTimer=setTimeout(()=>{stopHold();down=null;yard(which)},700);
 }
@@ -3095,7 +3097,7 @@ function add(p,g,c,x=0,y=0,z=0){const m=new T.Mesh(g,mat(c));m.position.set(x,y,
 const bx=(p,c,w,h,d,x,y,z)=>add(p,new T.BoxGeometry(w,h,d),c,x,y,z);
 const cyl=(p,c,a,b,h,x,y,z,n=10)=>add(p,new T.CylinderGeometry(a,b,h,n),c,x,y,z);
 const orb=(p,c,rx,ry,rz,x,y,z)=>{const m=add(p,new T.SphereGeometry(1,14,10),c,x,y,z);m.scale.set(rx,ry,rz);return m};
-const X=a=>a-WW/2,HALF=750,PZ=300,PR=215;
+const X=a=>a-WW/2;let HALF=750;const PZ=300,PR=215;
 const Z=b=>{const y0=L.y-L.ry,y1=L.y+L.ry,a=PZ-PR,c=PZ+PR;return b<y0?(b<60?-HALF+b/60*305:-HALF+305+(b-60)/(y0-60)*(a+HALF-305)):b<y1?a+(b-y0)/(y1-y0)*(c-a):c+(b-y1)/Math.max(40,D-y1)*(HALF-c)};
 function building(kind,cx,cz){
  const BIG=1.25;
@@ -3106,7 +3108,7 @@ function building(kind,cx,cz){
  add(g,geo,st.walls,0,0,-d/2).material=painted("wall",st.walls,1/110);
  const roof=painted("roof",snow?"#eef5fa":st.roof,1,);
  for(let i=1;i<pts.length-2;i++){const[a,b]=pts[i],[c,e]=pts[i+1],m=bx(g,st.roof,Math.hypot(c-a,e-b)+14,7,d+16,(a+c)/2,(b+e)/2+3,0);m.rotation.z=Math.atan2(e-b,c-a);m.material=roof}
- const face=canvas(1320,1080,()=>{x.setTransform(3,0,0,3,660,930);if(barnish){x.translate(0,-64);barn(0)}else houseFront()});
+ const face=canvas(1320,1080,()=>{x.setTransform(3,0,0,3,660,930);if(barnish){x.translate(0,-BY);barn(0)}else houseFront()});
  const art=new T.MeshBasicMaterial({map:texture(face),alphaTest:.35,color:day?"#ffffff":"#9aa4c8"});
  for(const side of[1,-1]){const m=new T.Mesh(new T.PlaneGeometry(440,360),art);m.position.set(0,130,side*(d/2+9));if(side<0)m.rotation.y=Math.PI;g.add(m)}
  const win=canvas(128,128,()=>{x.setTransform(3,0,0,3,0,0);pane(9,9,24,26,barnish?st.trim:"#fbf5e6")}),glass=new T.MeshBasicMaterial({map:texture(win),transparent:true,color:art.color});
@@ -3343,7 +3345,7 @@ function frame(){
  if(!on)return;raf=requestAnimationFrame(frame);tick++;
  const out=leaving?Math.min(1,(performance.now()-leaving)/WIPE):0,away=out*out; // gathers speed, never stops while visible
  const k=[sky,day,glow,arc,season,moonAge.toFixed(2),WW,D,frozen(),JSON.stringify(style)].join();
- if(k!==key){key=k;build();cute();const dull=sky!=="clear"&&sky!=="partly";const[top,low]=!day?["#0b1230","#33406b"]:dull?["#8795a6","#c3ccd4"]:glow?["#4a62ad","#ffc08a"]:["#4f86c6","#d6ecfb"],cv2=document.createElement("canvas");cv2.width=2;cv2.height=256;const g2=cv2.getContext("2d"),gr=g2.createLinearGradient(0,0,0,256);gr.addColorStop(0,top);gr.addColorStop(.55,low);g2.fillStyle=gr;g2.fillRect(0,0,2,256);sc.background?.dispose?.();sc.background=new T.CanvasTexture(cv2);sc.fog=new T.Fog(low,3000,7500);sun.intensity=!day?.25:dull?.35:.75}
+ if(k+(innerWidth>innerHeight)!==key){key=k+(innerWidth>innerHeight);HALF=innerWidth>innerHeight?640:750;build();cute();const dull=sky!=="clear"&&sky!=="partly";const[top,low]=!day?["#0b1230","#33406b"]:dull?["#8795a6","#c3ccd4"]:glow?["#4a62ad","#ffc08a"]:["#4f86c6","#d6ecfb"],cv2=document.createElement("canvas");cv2.width=2;cv2.height=256;const g2=cv2.getContext("2d"),gr=g2.createLinearGradient(0,0,0,256);gr.addColorStop(0,top);gr.addColorStop(.55,low);g2.fillStyle=gr;g2.fillRect(0,0,2,256);sc.background?.dispose?.();sc.background=new T.CanvasTexture(cv2);sc.fog=new T.Fog(low,3000,7500);sun.intensity=!day?.25:dull?.35:.75}
  for(const[f,m]of actors)if(!folk.includes(f)){if(m.userData.shadow)sc.remove(m.userData.shadow);sc.remove(m);m.traverse(o=>o.geometry&&o.geometry.dispose());actors.delete(f)}
  for(const f of folk){
   let m=actors.get(f);if(!m){m=model(f.k);sc.add(m);actors.set(f,m);
@@ -3431,7 +3433,7 @@ function makeLoader(){
 function dress(box){
  const d=box.querySelector(".depth"),was=style.barn,css=getComputedStyle(document.documentElement),p=n=>css.getPropertyValue("--p"+n).trim();
  const th={...was};
- let pic;style.barn=th;lowres=true;try{pic=canvas(147,120,()=>{x.setTransform(1/3,0,0,1/3,73.33,103.33);x.translate(0,-64);barn(0)});outline(pic,false)}finally{style.barn=was;lowres=false}
+ let pic;style.barn=th;lowres=true;try{pic=canvas(147,120,()=>{x.setTransform(1/3,0,0,1/3,73.33,103.33);x.translate(0,-BY);barn(0)});outline(pic,false)}finally{style.barn=was;lowres=false}
  const add=(el,w,h,t,bg)=>{el.style.cssText=`width:${w}px;height:${h}px;transform:${t};${bg||""}`;d.append(el)};
  const face=()=>{const c=document.createElement("canvas");c.width=147;c.height=120;c.getContext("2d").drawImage(pic,0,0);return c};
  const blocks=(w,h,pick)=>{const c=canvasOf(w,h),g=c.getContext("2d");for(let i=0;i<w;i++)for(let j=0;j<h;j++){g.fillStyle=pick(i,j);g.fillRect(i,j,1,1)}return`background:url(${c.toDataURL()}) 0 0/100% 100%;image-rendering:pixelated`};
@@ -4227,6 +4229,56 @@ for(const[k,way,items,round,back]of[["tray","d",B,28],["places","d",B,20],["tune
  // picking someone else rebuilds the action bar while it is still up
  if(k==="play")new MutationObserver(()=>{if(shown())mark()}).observe(m,{childList:true});
 }
+})();
+</script>
+<style>
+#head#head#head#head#head#head#head#head#head#head#head#head #drawer #clock{width:clamp(86px,calc(100vw - 660px),136px);max-width:136px}
+#cal .row:first-of-type{display:grid;grid-template-columns:minmax(164px,1.5fr) minmax(0,1fr)}
+#evdate,#evtime{min-width:0;padding-left:10px;padding-right:6px}
+#kb{margin:0 0 8px;display:grid;gap:5px;touch-action:manipulation;user-select:none;-webkit-user-select:none}#kb[hidden]{display:none}
+#kb div{display:flex;gap:4px}
+#kb button{flex:1;min-width:0;min-height:42px;padding:0;border:0;border-radius:10px;font:700 18px Nunito,system-ui,sans-serif;background:#fffdf6;color:#17261c}
+#kb button.fn{flex:1.5;font-size:14px;background:#ffffff55;color:inherit}#kb button.sp{flex:5}#kb button.on{background:#ffd23f;color:#17261c}
+#dock#dock{left:14px;bottom:calc(23px + env(safe-area-inset-bottom))}
+#dock#dock #orb{width:44px;height:44px}
+#dock#dock #orb .sp{left:2px;top:2px;width:40px;height:40px}
+#dock#dock #orb .x{left:9px;top:9px;width:26px;height:26px}
+#dock#dock #crewbox{left:-6px;bottom:-15px;transform-origin:28px 50%}
+#dock#dock #crew{left:56px}
+</style>
+<script>
+// our own little keyboard, so the phone's never has to pop up
+(()=>{
+const i=$("evtitle"),kb=$("kb"),cal=$("cal");let nums=false,shift=false;
+const cap=()=>{const t=i.value.slice(0,i.selectionStart);return shift||!t||t.endsWith(" ")&&!t.trim().includes(" ")&&!t.trim()};
+function type(ch){const a=i.selectionStart,b=i.selectionEnd;if(i.value.length-(b-a)>=i.maxLength)return;i.setRangeText(ch,a,b,"end")}
+function back(){let a=i.selectionStart;const b=i.selectionEnd;if(a===b)a=Math.max(0,a-([...i.value.slice(0,a)].pop()||"").length);i.setRangeText("",a,b,"end")}
+function key(label,fn,cls){const k=el("button",label,{type:"button",className:cls||""});k.onpointerdown=e=>{e.preventDefault();fn();draw()};k.onclick=e=>{if(!e.detail){fn();draw()}};return k}
+function draw(){
+ const up=cap(),rows=nums?["1234567890","-/:()$&@","'.,?!#+"]:["qwertyuiop","asdfghjkl","zxcvbnm"];
+ const out=rows.map(r=>[...r].map(c=>{const v=up&&!nums?c.toUpperCase():c;return key(v,()=>{type(v);shift=false})}));
+ if(!nums)out[2].unshift(key("⇧",()=>shift=!shift,"fn"+(shift?" on":"")));
+ out[2].push(key("⌫",back,"fn"));
+ out.push([key(nums?"ABC":"123",()=>nums=!nums,"fn"),key("space",()=>type(" "),"sp"),key("Done",hide,"fn")]);
+ kb.replaceChildren(...out.map(r=>{const d=el("div","");d.append(...r);return d}));
+}
+function show(){if(!kb.hidden)return;kb.hidden=false;nums=shift=false;draw();requestAnimationFrame(()=>cal.scrollTo({top:$("calform").offsetTop-8,behavior:"smooth"}))}
+function hide(){kb.hidden=true;i.blur()}
+i.addEventListener("focus",show);i.addEventListener("click",show);i.addEventListener("input",draw);
+cal.addEventListener("pointerdown",e=>{const way=e.composedPath();if(!way.includes(i)&&!way.includes(kb))kb.hidden=true});
+cal.addEventListener("close",()=>kb.hidden=true);$("calform").addEventListener("submit",()=>kb.hidden=true);
+
+// calendar drops from the calendar button's top-right corner and reaches left to today
+function place(){
+ if(!cal.open)return;
+ const c=$("clock").getBoundingClientRect(),day=$("week")?.firstElementChild?.getBoundingClientRect(),vw=innerWidth,vh=innerHeight;
+ const right=c.width?Math.min(vw-8,c.right):vw-8,top=c.width?c.top:8;
+ const w=Math.min(right-8,Math.max(340,day&&day.width?right-day.left:480)),left=Math.max(8,right-w);
+ for(const[k,v]of Object.entries({position:"fixed",margin:"0",left:left+"px",top:top+"px",right:"auto",bottom:"auto",width:w+"px","max-width":"none","max-height":vh-top-8+"px","border-radius":"24px"}))cal.style.setProperty(k,v,"important");
+ cal.dataset.way="l";
+}
+const open=$("clock").onclick;$("clock").onclick=e=>{const was=cal.open;open(e);if(!was){place();cal.scrollTop=0}};
+addEventListener("resize",()=>setTimeout(place,350));
 })();
 </script>
 </body>
