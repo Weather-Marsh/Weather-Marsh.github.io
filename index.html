@@ -3091,7 +3091,7 @@ function dock(){
   const b=faces[k]||=crewButton(k),away=!here.some(f=>f.k===k);b.classList.toggle("away",away);b.classList.toggle("needs",needs(k));
   b.setAttribute("aria-label",label(k)+(away?". Tap to bring out":". Tap to play")+(needs(k)?". Daily tasks to do":""));b.style.setProperty("--i",i);return b});
  if(!$("crew").firstChild)$("crew").replaceChildren(...faceList.slice(0,PEOPLE.length),el("hr"),...faceList.slice(PEOPLE.length));
- $("orb").classList.toggle("needs",ICONS.some(([k])=>needs(k)));
+ for(const o of document.querySelectorAll("#dock>button"))o.classList.toggle("needs",ICONS.some(([k])=>needs(k)));
 }
 function crewButton(k){
  const b=el("button");b.append(face(k),el("small",label(k)));
@@ -3119,14 +3119,18 @@ function placeActs(){
 $("crew").addEventListener("scroll",placeActs,{passive:true});addEventListener("resize",()=>{if($("play").dataset.from==="bar")$("play").hidden=true});
 new MutationObserver(()=>{const m=$("play");for(const k in faces)faces[k].classList.toggle("picked",!m.hidden&&m.dataset.from==="bar"&&m.dataset.k===k)}).observe($("play"),{attributes:true,attributeFilter:["hidden","data-k","data-from"]});
 function setCrew(o){if(!o&&$("play").dataset.from==="bar")$("play").hidden=true;if(o)matchScene();if(o)$("crew").scrollLeft=0;$("dock").classList.toggle("open",o);$("orb").setAttribute("aria-expanded",String(o));$("crew").inert=!o}
-// opening the menu shows the last one picked, or else someone with tasks waiting
-function autoPick(){
- const here=ICONS.map(i=>i[0]).filter(k=>onFarm(k)),k=lastPick||here.find(needs)||here[0]||ICONS[0][0];
- const b=faces[k],row=$("crew"),r=b.getBoundingClientRect(),q=row.getBoundingClientRect();
- if(r.left<q.left||r.right>q.right)row.scrollLeft+=r.left+r.width/2-(q.left+q.width/2);
- playMenu(onFarm(k)||{k},0,0,b);
+// two buttons, one each side: the left starts at the people, the right at the animals
+const orb2=$("orb").cloneNode(true);orb2.classList.add("right");orb2.setAttribute("aria-label","Animals");$("dock").append(orb2);
+function openFrom(right){
+ const d=$("dock"),open=d.classList.contains("open"),same=d.classList.contains("fromright")===right;
+ if(open&&same)return setCrew(false);
+ $("play").hidden=true;
+ // snap shut on the chosen side first, so the bar unrolls from that side and not the last one
+ const box=$("crewbox");box.style.transition="none";d.classList.remove("open");d.classList.toggle("fromright",right);void box.offsetWidth;box.style.transition="";
+ setCrew(true);
+ $("crew").scrollLeft=right?$("crew").scrollWidth:0;
 }
-$("orb").onclick=()=>{const o=!$("dock").classList.contains("open");setCrew(o);if(o)autoPick()};
+$("orb").onclick=()=>openFrom(false);orb2.onclick=()=>openFrom(true);
 
 // ---------- clock and calendar ----------
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -3837,9 +3841,9 @@ const more=el("button","☰",{id:"more"}),tray=el("div","",{id:"tray"});
 more.setAttribute("aria-label","Menu");more.setAttribute("aria-expanded","false");more.append(el("i",""));
 tray.append($("b3"),$("snd"),$("bell"));$("head").append(more,tray);
 const set=o=>{tray.classList.toggle("open",o);more.setAttribute("aria-expanded",o);if(!o)$("tunes").hidden=true};
-more.onclick=()=>set(!tray.classList.contains("open"));
+more.onclick=()=>{const o=!tray.classList.contains("open");if(o&&$("peek")?.getAttribute("aria-expanded")==="true")$("peek").click();set(o)};
 addEventListener("pointerdown",e=>{if(![tray,more,$("tunes"),$("bellbox")].some(n=>n.contains(e.target)))set(false)});
-const beside=(m,b)=>{const r=b.getBoundingClientRect();m.style.left="auto";m.style.right=innerWidth-r.left+14+"px";m.style.top=Math.max(8,r.top-6)+"px"};
+const beside=(m,b)=>{const r=b.getBoundingClientRect();m.style.left="auto";m.style.right="8px";m.style.top=r.bottom+14+"px"};
 $("snd").addEventListener("click",()=>{if(!$("tunes").hidden)beside($("tunes"),$("snd"))});
 $("bell").addEventListener("click",()=>beside($("bellbox"),$("bell")));
 for(const[b,d]of[["clock","cal"],["pill","top"]])$(b).addEventListener("click",()=>{const r=$(b).getBoundingClientRect(),s=$(d).style;s.setProperty("--from",r.bottom+8+"px");s.setProperty("--fx",r.left+r.width/2-8+"px")},true);
@@ -4460,5 +4464,31 @@ d.append(view,when,bar,credit);d.onclose=()=>clearInterval(timer);document.body.
 b.onclick=()=>{if(!cur)return toast("Add a town first");d.showModal();show()};
 })();
 </script>
+<style>
+/* the character bar runs the whole width, with a button at each end */
+#dock#dock #crewbox{width:calc(100vw - 16px)}
+#dock#dock #crew{left:56px;right:56px}
+/* the dock spans the screen, so the right button is simply pinned to its right end */
+#dock#dock{left:calc(14px + env(safe-area-inset-left,0px));right:calc(14px + env(safe-area-inset-right,0px));height:44px}
+#dock#dock>#orb{position:absolute;left:0;top:0}
+#dock#dock>#orb.right{left:auto;right:0;z-index:3}
+#dock#dock.fromright:not(.open) #crewbox{clip-path:inset(-40px -40px -40px 100% round 37px)}
+#dock#dock.fromright #crew{-webkit-mask:linear-gradient(270deg,#000 calc(100% - 18px),#0000);mask:linear-gradient(270deg,#000 calc(100% - 18px),#0000)}
+#dock#dock.fromright.open #crew button{animation-delay:calc(180ms + (14 - var(--i))*45ms)}
+body.lite #dock#dock.open #crew button{animation:none}
+/* only the button you used turns into the close cross */
+#dock#dock.open:not(.fromright)>#orb.right .sp,#dock#dock.open.fromright>#orb:not(.right) .sp{opacity:1;transform:none}
+#dock#dock.open:not(.fromright)>#orb.right .x,#dock#dock.open.fromright>#orb:not(.right) .x{opacity:0}
+</style>
+<style>
+/* the 3-line menu runs sideways along the top, clear of the buttons at the bottom */
+#head#head#head#head#head#head#head#head#head#head#head #tray#tray{flex-direction:row!important;width:auto;height:56px;padding:6px 56px 6px 6px!important}
+#head#head#head#head#head#head#head#head#head#head#head #tray#tray>.ebg{inset:3px;width:auto;height:auto;translate:none;rotate:none}
+#head#head#head#head#head#head#head#head#head#head#head #tray#tray.open>button{animation-name:popL!important}
+/* on narrow phones the buttons shrink so the row stops short of the weather button */
+@media (max-width:480px){#head#head#head#head#head#head#head#head#head#head#head #tray#tray{gap:3px;padding:6px 52px 6px 4px!important}
+#head#head#head#head#head#head#head#head#head#head#head #tray#tray>button{width:clamp(32px,calc((100vw - 140px)/6),44px)}}
+body:not(.lite) #tray#tray#tray#tray#tray#tray#tray#tray#tray#tray#tray:not(.open){clip-path:inset(-40px -40px -40px calc(100% + 40px) round 28px)!important}
+</style>
 </body>
 </html>
