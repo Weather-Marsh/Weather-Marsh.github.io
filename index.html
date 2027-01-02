@@ -1176,6 +1176,7 @@ function tap(px,py){
  if(buddy)return sendThere(a,b);
  const hit=folk.filter(f=>{const small=["cat"].includes(f.k),y=f.y-(f.riding?30:0);return !f.inside&&!f.driving&&!f.leaving&&Math.abs(a-f.x)<(small?30:42)&&b<y+14&&b>y-(small?55:person(f)?110:75)}).sort((p,q)=>(q.riding||0)-(p.riding||0)||q.y-p.y)[0];
  if(hit){perform(hit);return hint(hit)}
+ if(Math.abs(a-GX)<50&&b>GY-60&&b<GY+16)return tapGarden();
  if(Math.abs(a-car.x)<48&&b<car.y+10&&b>car.y-60){honk();callDriver();return}
  poke(px,py);
 }
@@ -1559,7 +1560,7 @@ function scene(now=0){
  camera();
  x.imageSmoothingEnabled=false;x.drawImage(zoomed(land),-cam,G-TOP*u,land.c.width*2,land.c.height*2);x.imageSmoothingEnabled=true;
  x.save();x.translate(-cam,G);x.scale(u,u);
- windmillBlades();buildingSigns();
+ windmillBlades();buildingSigns();drawGarden();
  if(!day){puff(144,46,46,"255,190,80",.45);puff(PX(58)+20,D0*.3-4,48,"255,190,80",.18)}
  if(!frozen())for(let i=0;i<10;i++){const a=L.x+Math.sin(i*2.4)*L.rx*.75,b=L.y+Math.cos(i*1.7)*L.ry*.7,w=12+Math.sin(t/25+i)*8;box(Math.round((a-w)/2)*2,b,Math.round(w)*2,2,"#ffffff55")}
  for(let i=eggs.length;i--;){const e=eggs[i];ball(e.x,e.y-8,7,10,"#3f7d6c","#143a33");if((e.n-=S)<=0)eggs.splice(i,1)}
@@ -1572,7 +1573,7 @@ function scene(now=0){
  const fence=()=>{if(fenced)return;fenced=true;x.save();x.scale(1/u,1/u);x.imageSmoothingEnabled=false;x.drawImage(zoomed(rail),0,(D-RAIL)*u,rail.c.width*2,rail.c.height*2);x.restore();drawGate()};
  for(const f of out){if(f.k==="koi"||f.riding||swimming(f))continue;const r=f.k==="chicken"?20:f.k==="cat"?28:40;x.save();x.translate(f.x-(day?r*.3:0),f.y+1);x.scale(1,.24);puff(0,0,r*1.25,"0,0,0",day&&!["rain","storm","cloudy","fog"].includes(sky)?.45:.25);x.restore()}
  for(const f of out){if(!parked&&f.y>car.y&&car.y<=D){drawCar();parked=true}x.save();x.translate(0,-dropHeight(f)-(f.carried?28:0));actor(f);x.restore()}if(!parked&&car.y<=D){drawCar();parked=true}fence();if(!parked)drawCar();if(!descent)lowLayer(2,()=>out.forEach(extras));
- lowLayer(1,()=>{drawTreats();drawHugs();particles()});bubble();
+ lowLayer(1,()=>{drawTreats();drawHugs();shout();checkErrand();particles()});bubble();
  if(holding){const p=Math.min(1,(performance.now()-holding.at)/(holding.len||700)),n=1/(u*z);x.lineCap="round";
   for(const[c,to]of[["#ffffffcc",1],["#3f6f4a",p]]){x.strokeStyle=c;x.lineWidth=6*n;x.beginPath();x.arc(holding.a,holding.b,34*n,-1.57,-1.57+6.283*to);x.stroke()}}
  x.restore();if(z<1)screen();
@@ -3012,6 +3013,59 @@ function film(){
  };step();
 }
 
+// ---------- birthdays: they just shout about it ----------
+const BIRTHDAYS={grandma:[11,22],grandpa:[7,1],ella:[10,31],kid:[3,6],eli:[5,8],kate:[8,31],trevor:[4,3]};
+let shoutAt=0,shoutFor="";
+function shout(){
+ const n=new Date(),k=Object.keys(BIRTHDAYS).find(k=>BIRTHDAYS[k][0]===n.getMonth()+1&&BIRTHDAYS[k][1]===n.getDate());
+ if(!k||Date.now()<shoutAt)return;shoutAt=Date.now()+6000;
+ let f=onFarm(k);if(!f&&shoutFor!==k+today()){f=summon(k,cam/u+W/u/2);dock()}shoutFor=k+today();
+ if(f&&!f.inside)speak(f,"It\u2019s my birthday! It\u2019s my birthday!");
+}
+// someone free walks over to a spot, then does something there
+let errand=null;
+function runErrand(tx,ty,who,done){
+ const f=folk.find(o=>PEOPLE.includes(o.k)&&free(o))||summon(who,tx+120);if(!f)return;
+ go(f,"rest",tx,ty,true);errand={f,tx,ty,done,by:Date.now()+15000};
+}
+function checkErrand(){
+ if(!errand)return;const{f,tx,ty,done,by}=errand;
+ if(Math.hypot(f.x-tx,f.y-ty)<8||Date.now()>by){errand=null;done(f)}
+}
+// ---------- garden: sunflowers watered by real rain or by hand ----------
+const GX=370,GY=150,RIPE=12;
+const garden=()=>read("farmGarden",null);
+const dryDays=g=>Math.round((Date.parse(today())-Date.parse(g.last))/864e5)||0;
+function waterGarden(g){if(g.last===today())return false;g.grown=Math.min(RIPE,g.grown+1);g.last=today();write("farmGarden",g);return true}
+function tapGarden(){
+ const g=garden();
+ if(!g){write("farmGarden",{grown:0,last:""});toast("\u{1F331} Sunflowers planted. Rain waters them, or tap to send someone.");return}
+ if(g.grown>=RIPE){write("farmGarden",null);burst("spark",GX,GY-40,10,30);toast("\u{1F33B} You picked the sunflowers! Tap to plant more.");return}
+ if(g.last===today())return toast("Watered today. "+(RIPE-g.grown)+" more waterings to bloom.");
+ if(!errand)runErrand(GX+52,GY+2,"grandma",f=>{f.dir=-1;f.act="water";f.wait=150;const now=garden();if(now&&waterGarden(now))speak(f,"Drink up!")});
+}
+function drawGarden(){
+ const g=garden();box(GX-42,GY-8,84,18,"#6b4326");box(GX-38,GY-5,76,11,g&&g.last===today()?"#4a2d18":"#8a5c36");
+ if(!g)return;
+ if((sky==="rain"||sky==="storm")&&!sel&&!pick)waterGarden(g);
+ const dry=g.last&&dryDays(g)>=2,tall=5+g.grown*4,droop=dry?7:0;
+ for(const d of[-24,0,24]){
+  const a=GX+d+droop,b=GY-tall+droop;line("#3f7d32",3,GX+d,GY,GX+d,GY-tall*.6,a,b);
+  if(g.grown>=3){oval(GX+d-5,GY-tall*.4,6,3,"#5a9e3d");oval(GX+d+5,GY-tall*.55,6,3,"#5a9e3d")}
+  if(g.grown>=10){const r=g.grown>=RIPE?11:6;oval(a,b,r,r,"#ffd23f");oval(a,b,r*.5,r*.5,"#6b3f1d")}
+ }
+ if(dry){oval(GX,GY-tall-20,5,7,"#59b7ff")}
+}
+// ---------- little notes, every now and then ----------
+const NOTES=["Love you, Mom","Thinking about you, Mom. Hope you have a nice day.","Hi Mom! Just saying I love you.","Hope today is good to you, Mom.","Sending you a big hug, Mom.","You\u2019re the best, Mom. Love you!"];
+const nextNote=()=>write("farmNoteAt",Date.now()+rnd(20,60)*36e5);
+setInterval(()=>{
+ const at=read("farmNoteAt",0);if(!at)return write("farmNoteAt",Date.now()+rnd(1,6)*36e5);
+ if(Date.now()<at||document.hidden||errand||document.querySelector("dialog[open]"))return;
+ nextNote();const text=NOTES[Math.floor(Math.random()*NOTES.length)];
+ runErrand(cam/u+W/u/2,190,"kid",f=>{f.wait=260;speak(f,"\u{1F48C} "+text);toast("\u{1F48C} "+text);add({type:"heart",x:f.x,y:f.y-heightOf(f.k),vy:-.5,life:90})});
+},15000);
+
 // ---------- start ----------
 function portrait(k){
  if(PX_ORDER.includes(k))return pixelFace(k);
@@ -4379,6 +4433,31 @@ function place(){
 }
 const open=$("clock").onclick;$("clock").onclick=e=>{const was=cal.open;open(e);if(!was){place();cal.scrollTop=0}};
 addEventListener("resize",()=>setTimeout(place,350));
+})();
+</script>
+<script>
+// ---------- rain radar: NEXRAD from Iowa Environmental Mesonet over an OpenStreetMap map ----------
+(()=>{
+const b=el("button","\u{1F4E1}",{id:"radarbtn"});b.setAttribute("aria-label","Rain radar");$("tray").append(b);
+const d=el("dialog","",{id:"radar"});d.style.cssText="padding:10px;border:0;border-radius:22px;background:#1f3b2c;color:#fffdf6;width:min(420px,94vw);max-height:96dvh";
+const view=el("div"),when=el("div"),bar=el("div");view.style.cssText="position:relative;overflow:hidden;border-radius:14px;height:min(360px,60dvh);background:#cfd8cf";
+when.style.cssText="text-align:center;margin:6px 0";bar.style.cssText="display:flex;gap:6px;justify-content:center";
+const credit=el("small","Map \u00a9 OpenStreetMap contributors. Radar: Iowa Environmental Mesonet.");credit.style.cssText="display:block;text-align:center;opacity:.7;margin-top:6px";
+let zoom=7,timer;
+const AGES=[50,40,30,20,10,0];
+function show(){
+ clearInterval(timer);view.replaceChildren();
+ const n=2**zoom,lat=+cur.lat*Math.PI/180,fx=(+cur.lon+180)/360*n,fy=(1-Math.log(Math.tan(lat)+1/Math.cos(lat))/Math.PI)/2*n,W_=view.clientWidth,H_=view.clientHeight,stamp=Date.now()/3e5|0;
+ const layer=url=>{const l=el("div");l.style.cssText="position:absolute;inset:0";for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const tx=Math.floor(fx)+i,ty=Math.floor(fy)+j,im=el("img","",{src:url(tx,ty),alt:""});im.style.cssText=`position:absolute;width:256px;height:256px;max-width:none;left:${W_/2+(tx-fx)*256}px;top:${H_/2+(ty-fy)*256}px`;im.onerror=()=>{im.remove();when.textContent="Some of the map couldn\u2019t load. Check the connection."};l.append(im)}view.append(l);return l};
+ layer((x_,y)=>`https://tile.openstreetmap.org/${zoom}/${x_}/${y}.png`);
+ const frames=AGES.map(a=>{const l=layer((x_,y)=>`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913${a?"-m"+a+"m":""}/${zoom}/${x_}/${y}.png?${stamp}`);l.style.opacity=0;return l});
+ const dot=el("div");dot.style.cssText="position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:#e0402f;border:2px solid #fff";view.append(dot);
+ let i=AGES.length-1,hold=0;const step=()=>{frames.forEach((l,n)=>l.style.opacity=n===i?.7:0);when.textContent=AGES[i]?AGES[i]+" minutes ago":"Latest";if(i===AGES.length-1&&hold++<2)return;hold=0;i=(i+1)%AGES.length};
+ step();timer=setInterval(step,700);
+}
+for(const[t_,fn]of[["\u2212",()=>{zoom=Math.max(5,zoom-1);show()}],["+",()=>{zoom=Math.min(9,zoom+1);show()}],["Close",()=>d.close()]]){const k=el("button",t_,{onclick:fn});k.style.cssText="min-width:64px;min-height:40px";bar.append(k)}
+d.append(view,when,bar,credit);d.onclose=()=>clearInterval(timer);document.body.append(d);
+b.onclick=()=>{if(!cur)return toast("Add a town first");d.showModal();show()};
 })();
 </script>
 </body>
